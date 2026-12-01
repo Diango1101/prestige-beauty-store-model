@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>高端美妆门店四象限评估看板 (2026-11)</title>
+<style>
+  :root {
+    --bg: #0b1120;
+    --panel: #131c31;
+    --border: #24324d;
+    --text: #e6edf7;
+    --muted: #93a4c3;
+    --q1: #22c55e;
+    --q4: #f59e0b;
+    --q2: #38bdf8;
+    --q3: #ef4444;
+    --gold: #d4af37;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+    background: var(--bg); color: var(--text); padding: 20px 24px;
+  }
+  header {
+    display: flex; justify-content: space-between; align-items: flex-end;
+    border-bottom: 1px solid var(--border); padding-bottom: 14px; margin-bottom: 18px;
+  }
+  h1 { margin: 0; font-size: 20px; letter-spacing: 0.5px; }
+  .subtitle { color: var(--muted); font-size: 13px; margin-top: 4px; }
+  .controls { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  select, input {
+    background: var(--panel); color: var(--text); border: 1px solid var(--border);
+    border-radius: 6px; padding: 7px 10px; font-size: 13px;
+  }
+  .kpi-strip {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 18px;
+  }
+  .kpi {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+    padding: 12px 16px; border-left: 4px solid var(--gold);
+  }
+  .kpi .label { font-size: 12px; color: var(--muted); }
+  .kpi .val { font-size: 22px; font-weight: 700; margin-top: 4px; }
+  .kpi .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .main-grid { display: grid; grid-template-columns: 1.55fr 1fr; gap: 18px; }
+  .card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px;
+  }
+  .card h2 { margin: 0 0 12px 0; font-size: 15px; color: #f8fafc; }
+  svg { width: 100%; height: auto; display: block; }
+  .tooltip {
+    position: fixed; pointer-events: none; background: rgba(11, 17, 32, 0.96);
+    border: 1px solid var(--gold); border-radius: 8px; padding: 10px 12px;
+    font-size: 12px; line-height: 1.55; max-width: 320px; display: none; z-index: 99;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+  }
+  .detail-box { font-size: 13px; line-height: 1.7; }
+  .pill {
+    display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px;
+    margin: 2px 4px 2px 0; font-weight: 600;
+  }
+  .pill-warn { background: rgba(239,68,68,0.18); color: #fca5a5; border: 1px solid rgba(239,68,68,0.4); }
+  .pill-ok { background: rgba(34,197,94,0.18); color: #86efac; border: 1px solid rgba(34,197,94,0.4); }
+  .pill-info { background: rgba(56,189,248,0.18); color: #7dd3fc; border: 1px solid rgba(56,189,248,0.4); }
+  .metric-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px;
+  }
+  .metric-cell {
+    background: #0d1526; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px;
+  }
+  .metric-cell .m-name { font-size: 11px; color: var(--muted); }
+  .metric-cell .m-val { font-size: 15px; font-weight: 700; margin-top: 2px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 12px; }
+  th, td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; }
+  th { color: var(--muted); font-weight: 600; background: #0f172a; position: sticky; top: 0; }
+  tr:hover { background: rgba(212, 175, 55, 0.08); cursor: pointer; }
+  .table-wrap { max-height: 320px; overflow-y: auto; margin-top: 18px; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>高端美妆门店 Performance 四象限精准定位看板</h1>
+    <div class="subtitle">评估周期：2026-11 ｜ X轴：外部场域流量势能 (TPI) ｜ Y轴：门店经营效能 (OEI)</div>
+  </div>
+  <div class="controls">
+    <select id="groupFilter"><option value="ALL">全部同组分层</option></select>
+    <select id="quadFilter">
+      <option value="ALL">全部象限</option>
+      <option value="Q1">Q1 明星标杆店</option>
+      <option value="Q4">Q4 流量漏斗店</option>
+      <option value="Q2">Q2 逆势精耕店</option>
+      <option value="Q3">Q3 双弱预警店</option>
+    </select>
+    <input id="searchInput" type="text" placeholder="搜索门店名/编码..." />
+  </div>
+</header>
+
+<div class="kpi-strip" id="kpiStrip"></div>
+
+<div class="main-grid">
+  <div class="card">
+    <h2>经典四象限门店分布（点击圆点查看单店漏斗诊断）</h2>
+    <svg id="quadSvg" viewBox="0 0 680 500"></svg>
+  </div>
+  <div class="card">
+    <h2>单店三层打标与漏斗透视</h2>
+    <div id="detailPanel" class="detail-box" style="color: var(--muted);">
+      将鼠标悬停在左侧散点图上预览，或点击任意门店查看完整漏斗与竞品校验详情。
+    </div>
+  </div>
+</div>
+
+<div class="card table-wrap">
+  <h2>门店打标明细列表</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>门店</th><th>分组</th><th>X场域</th><th>Y效能</th><th>Level 1 主标签</th>
+        <th>Level 2 病灶归因</th><th>Level 3 竞品校验</th><th>迁移趋势</th>
+      </tr>
+    </thead>
+    <tbody id="storeTableBody"></tbody>
+  </table>
+</div>
+
+<div class="tooltip" id="tooltip"></div>
+
+<script>
+const DATA = [{"store_id": "S001", "store_name": "上海恒隆旗舰店", "peer_group": "T1_高奢旗舰", "age": 49, "x": 74.5, "y": 93.7, "q_code": "Q1", "q_label": "Q1_明星标杆店", "intensity": 50.1, "confidence": "高度典型", "bottlenecks": "无显著漏斗断层", "strengths": "强吸客门头 | 高转化标杆 | 高客单套组专家 | 新老双驱动标杆", "comp_tag": "与竞品趋势持平", "migration": "象限稳定", "hw_flag": "正常", "mall": 1264.0, "floor": 42629.0, "passing": 10201.0, "entry": 2079.0, "ar": 20.4, "cr": 25.7, "sar": 119.6, "atv": 3018.0, "old_ratio": 44.8, "target_old": 48.0, "peak3": 34.3, "peak_hour": 15}, {"store_id": "S031", "store_name": "北京来福士31号柜", "peer_group": "T2_核心百货", "age": 10, "x": 51.1, "y": 77.3, "q_code": "Q1", "q_label": "Q1_明星标杆店", "intensity": 27.4, "confidence": "高度典型", "bottlenecks": "无显著漏斗断层", "strengths": "强吸客门头 | 高客单套组专家 | 新老双驱动标杆", "comp_tag": "与竞品趋势持平", "migration": "象限稳定", "hw_flag": "正常", "mall": 494.0, "floor": 14864.0, "passing": 3386.0, "entry": 571.0, "ar": 16.9, "cr": 20.5, "sar": 96.2, "atv": 1812.0, "old_ratio": 35.9, "target_old": 35.0, "peak3": 33.1, "peak_hour": 15}, {"store_id": "S021", "store_name": "北京久光21号柜", "peer_group": "T2_核心百货", "age": 49, "x": 59.7, "y": 63.8, "q_code": "Q1", "q_label": "Q1_明星标杆店", "intensity": 16.8, "confidence": "特征明确", "bottlenecks": "铺位动线死角", "strengths": "高客单套组专家", "comp_tag": "与竞品趋势持平", "migration": "象限稳定", "hw_flag": "正常", "mall": 662.0, "floor": 21903.0, "passing": 3432.0, "entry": 471.0, "ar": 13.7, "cr": 19.1, "sar": 100.1, "atv": 1838.0, "old_ratio": 48.9, "target_old": 48.0, "peak3": 32.5, "peak_hour": 15}, {"store_id": "S014", "store_name": "杭州恒隆14号柜", "peer_group": "T1_高奢旗舰", "age": 61, "x": 54.9, "y": 57.7, "q_code": "Q1", "q_label": "Q1_明星标杆店", "intensity": 9.1, "confidence": "特征明确", "bottlenecks": "无显著漏斗断层", "strengths": "-", "comp_tag": "与竞品趋势持平", "migration": "象限稳定", "hw_flag": "正常", "mall": 1129.0, "floor": 29875.0, "passing": 4814.0, "entry": 753.0, "ar": 15.6, "cr": 17.8, "sar": 101.0, "atv": 2273.0, "old_ratio": 49.3, "target_old": 48.0, "peak3": 34.5, "peak_hour": 15}, {"store_id": "S017", "store_name": "武汉银泰17号柜", "peer_group": "T1_高奢旗舰", "age": 10, "x": 54.4, "y": 54.8, "q_code": "Q1", "q_label": "Q1_明星标杆店", "intensity": 6.5, "confidence": "特征明确", "bottlenecks": "铺位动线死角 | 过门不入(门头吸客弱)", "strengths": "新老双驱动标杆", "comp_tag": "与竞品趋势持平", "migration": "象限稳定", "hw_flag": "正常", "mall": 1055.0, "floor": 25100.0, "passing": 5847.0, "entry": 664.0, "ar": 11.4, "cr": 16.3, "sar": 107.1, "atv": 2460.0, "old_ratio": 29.6, "target_old": 35.0, "peak3": 34.2, "peak_hour": 14}, {"store_id": "S018", "store_name": "西安凯德18号柜", "peer_group": "T1_高奢旗舰", "age": 5, "x": 50.7, "y": 53.7, "q_code": "Q1", "q_label": "Q1_明星标杆店", "intensity": 3.8, "confidence": "中位均衡(临界)", "bottlenecks": "无显著漏斗断层", "strengths": "新老双驱动标杆", "comp_tag": "跑输竞品(份额流失预警)", "migration": "内功跃升(Q4->Q1)", "hw_flag": "正常", "mall": 1017.0, "floor": 28151.0, "passing": 4684.0, "entry": 496.0, "ar": 10.6, "cr": 18.3, "sar": 106.6, "atv": 2501.0, "old_ratio": 13.2, "target_old": 20.0, "peak3": 33.3, "peak_hour": 15}, {"store_id": "S003", "store_name": "南京德基美妆精品店", "peer_group": "T1_高奢旗舰", "age": 37, "x": 20.1, "y": 94.0, "q_code": "Q2", "q_label": "Q2_逆势精耕店", "intensity": 53.2, "confidence": "高度典型", "bottlenecks": "无显著漏斗断层", "strengths": "强吸客门头 | 高转化标杆 | 高客单套组专家 | 新老双驱动标杆", "comp_tag": "与竞品趋势持平", "migration": "象限稳定", "hw_flag": "正常", "mall": 563.0, "floor": 13351.0, "passing": 2761.0, "entry": 639.0, "ar": 23.1, "cr": 29.5, "sar": 117.5, "atv": 3046.0, "old_ratio": 51.6, "target_old": 48.0, "peak3": 34.4, "peak_hour": 15}, {"store_id": "S032", "store_name": "广州万象城32号柜", "peer_group": "T2_核心百货", "age": 61, "x": 34.9, "y": 71.0, "q_code": "Q2", "q_label": "Q2_逆势精耕店", "intensity": 25.9, "confidence": "高度典型", "bottlenecks": "无显著漏斗断层", "strengths": "高转化标杆", "comp_tag": "跑输竞品(份额流失预警)", "migration": "象限稳定", "hw_flag": "正常", "mall": 502.0, "floor": 11844.0, "passing": 2166.0, "entry": 292.0, "ar": 13.5, "cr": 21.5, "sar": 107.4, "atv": 1563.0, "old_ratio": 52.4, "target_old": 48.0, "peak3": 33.9, "peak_hour": 15}, {"store_id": "S026", "store_name": "南京凯德26号柜", "peer_group": "T2_核心百货", "age": 5, "x": 49.9, "y": 74.8, "q_code": "Q2", "q_label": "Q2_逆势精耕店", "intensity": 24.8, "confidence": "高度典型", "bottlenecks": "铺位动线死角", "strengths": "高转化标杆 | 新老双驱动标杆", "comp_tag": "与竞品趋势持平", "migration": "象限稳定", "hw_flag": "正常", "mall": 639.0, "floor": 18272.0, "passing": 2617.0, "entry": 383.0, "ar": 14.6, "cr": 21.4, "sar": 96.4, "atv": 1538.0, "old_ratio": 20.7, "target_old": 20.0, "peak3": 33.9, "peak_hour": 15}, {"store_id": "S034", "store_name": "杭州凯德34号柜", "peer_group": "T2_核心百货", "age": 31, "x": 34.0, "y": 66.2, "q_code": "Q2", "q_label": "Q2_逆势精耕店", "intensity": 22.7, "confidence": "高度典型", "bottlenecks": "目标疑似偏高/外部失速", "strengths": "强吸客门头 | 高转化标杆 | 高客单套组专家", "comp_tag": "与竞品趋势持平", "migration": "象限稳定", "hw_flag": "正常", "mall": 416.0, "floor": 12684.0, "passing": 2108.0, "entry": 323.0, "ar": 15.3, "cr": 20.9, "sar": 88.9, "atv": 1710.0, "old_ratio": 48.5, "target_old": 48.0, "peak3": 34.1, "peak_hour": 15}, {"store_id": "S036", "store_name": "南京大悦城36号柜", "peer_group": "T2_核心百货", "age": 49, "x": 30.2, "y": 57.0, "q_code": "Q2", "q_label": "Q2_逆势精耕店", "intensity": 21.0, "confidence": "高度典型", "bottlenecks": "低客单稀释(引流品/单品依赖)", "strengths": "强吸客门头", "comp_tag": "与竞品趋势持平", "migration": "象限稳定", "hw_flag": "正常", "mall": 489.0, "floor": 10233.0, "passing": 1925.0, "entry": 307.0, "ar": 15.9, "cr": 19.5, "sar": 104.7, "atv": 1167.0, "old_ratio": 46.7, "target_old": 48.0, "peak3": 34.2, "peak_hour": 15}, {"store_id": "S015", "store_name": "成都来福士15号柜", "peer_group": "T1_高奢旗舰", "age": 5, "x": 39.4, "y": 65.9, "q_code": "Q2", "q_label": "Q2_逆势精耕店", "intensity": 19.1, "confidence": "特征明确", "bottlenecks": "无显著漏斗断层", "strengths": "新老双驱动标杆", "comp_tag": "与竞品趋势持平", "migration": "象限稳定", "hw_flag": "正常", "mall": 772.0, "floor": 22996.0, "passing": 4266.0, "entry": 508.0, "ar": 11.9, "cr": 17.9, "sar": 105.8, "atv": 2460.0, "old_ratio": 18.7, "target_old": 20.0, "peak3": 34.4, "peak_hour": 15}, {"store_id": "S016", "store_name": "南京万象城16号柜", "peer_group": "T1_高奢旗舰", "age": 49, "x": 34.9, "y": 56.4, "q_code": "Q2", "q_label": "Q2_逆势精耕店", "intensity": 16.4, "confidence": "特征明确", "bottlenecks": "无显著漏斗断层", "strengths": "高转化标杆", "comp_tag": "与竞品趋势持平", "migration": "象限稳定", "hw_flag": "正常", "mall": 868.0, "floor": 18765.0, "passing": 3092.0, "entry": 453.0, "ar": 14.7, "cr": 19.9, "sar": 93.5, "atv": 2362.0, "old_ratio": 50.0, "target_old": 48.0, "peak3": 33.6, "peak_hour": 16}, {"store_id": "S011", "store_name": "北京国金中心11号柜", "peer_group": "T1_高奢旗舰", "age": 31, "x": 41.6, "y": 63.7, "q_code": "Q2", "q_label": "Q2_逆势精耕店", "intensity": 16.1, "confidence": "特征明确", "bottlenecks": "无显著漏斗断层", "strengths": "高转化标杆 | 高客单套组专家 | 新老双驱动标杆", "comp_tag": "跑输竞品(份额流失预警)", "migration": "象限稳定", "hw_flag": "正常", "mall": 889.0, "floor": 23899.0, "passing": 3833.0, "entry": 430.0, "ar": 11.2, "cr": 20.4, "sar": 100.3, "atv": 2661.0, "old_ratio": 44.3, "target_old": 48.0, "peak3": 33.5, "peak_hour": 15}, {"store_id": "S029", "store_name": "苏州久光29号柜", "peer_group": "T2_核心百货", "age": 31, "x": 35.7, "y": 56.2, "q_code": "Q2", "q_label": "Q2_逆势精耕店", "intensity": 15.6, "confidence": "特征明确", "bottlenecks": "无显著漏斗断层", "strengths": "新老双驱动标杆", "comp_tag": "跑赢竞品(份额扩张)", "migration": "象限稳定", "hw_flag": "正常", "mall": 508.0, "floor": 11853.0, "passing": 2319.0, "entry": 314.0, "ar": 13.5, "cr": 18.5, "sar": 109.3, "atv": 1451.0, "old_ratio": 39.7, "target_old": 48.0, "peak3": 34.1, "peak_hour": 16}, {"store_id": "S012", "store_name": "广州大悦城12号柜", "peer_group": "T1_高奢旗舰", "age": 19, "x": 37.6, "y": 54.0, "q_code": "Q2", "q_label": "Q2_逆势精耕店", "intensity": 13.1, "confidence": "特征明确", "bottlenecks": "低客单稀释(引流品/单品依赖)", "strengths": "-", "comp_tag": "与竞品趋势持平", "migration": "象限稳定", "hw_flag": "正常", "mall": 878.0, "floor": 21020.0, "passing": 3178.0, "entry": 525.0, "ar": 16.5, "cr": 18.4, "sar": 105.4, "atv": 1937.0, "old_ratio": 48.5, "target_old": 48.0, "peak3": 33.5, "peak_hour": 14}, {"store_id": "S035", "store_name": "成都国金中心35号柜", "peer_group": "T2_核心百货", "age": 19, "x": 39.4, "y": 51.3, "q_code": "Q2", "q_label": "Q2_逆势精耕店", "intensity": 10.7, "confidence": "特征明确", "bottlenecks": "无显著漏斗断层", "strengths": "高客单套组专家", "comp_tag": "与竞品趋势持平", "migration": "象限稳定", "hw_flag": "正常", "mall": 466.0, "floor": 11450.0, "passing": 2611.0, "entry": 321.0, "ar": 12.3, "cr": 19.5, "sar": 91.0, "atv": 1766.0, "old_ratio": 47.6, "target_old": 48.0, "peak3": 34.6, "peak_hour": 15}, {"store_id": "S007", "store_name": "广州天环异常设备店", "peer_group": "T1_高奢旗舰", "age": 31, "x": 48.8, "y": 57.5, "q_code": "Q2", "q_label": "Q2_逆势精耕店", "intensity": 7.6, "confidence": "特征明确", "bottlenecks": "客单偏低(连带/套组不足)", "strengths": "强吸客门头", "comp_tag": "与竞品趋势持平", "migration": "象限稳定", "hw_flag": "硬件客流异常(进店>过店)", "mall": 948.0, "floor": 27620.0, "passing": 4906.0, "entry": 5452.0, "ar": 95.0, "cr": 15.4, "sar": 96.2, "atv": 1934.0, "old_ratio": 46.2, "target_old": 48.0, "peak3": 33.5, "peak_hour": 15}, {"store_id": "S039", "store_name": "苏州来福士39号柜", "peer_group": "T2_核心百货", "age": 19, "x": 44.5, "y": 52.2, "q_code": "Q2", "q_label": "Q2_逆势精耕店", "intensity": 6.0, "confidence": "特征明确", "bottlenecks": "无显著漏斗断层", "strengths": "高转化标杆 | 新老双驱动标杆", "comp_tag": "与竞品趋势持平", "migration": "象限稳定", "hw_flag": "正常", "mall": 582.0, "floor": 15329.0, "passing": 2294.0, "entry": 303.0, "ar": 13.2, "cr": 20.6, "sar": 94.9, "atv": 1336.0, "old_ratio": 43.5, "target_old": 48.0, "peak3": 34.7, "peak_hour": 15}, {"store_id": "S008", "store_name": "重庆时代广场店", "peer_group": "T1_高奢旗舰", "age": 43, "x": 19.4, "y": 0.9, "q_code": "Q3", "q_label": "Q3_双弱预警店", "intensity": 57.9, "confidence": "高度典型", "bottlenecks": "常规转化薄弱(试妆/货盘待查) | 客单偏低(连带/套组不足) | VIP留存流失预警", "strengths": "-", "comp_tag": "跑赢竞品(份额扩张)", "migration": "象限稳定", "hw_flag": "正常", "mall": 502.0, "floor": 12021.0, "passing": 2193.0, "entry": 171.0, "ar": 7.8, "cr": 8.6, "sar": 66.1, "atv": 1254.0, "old_ratio": 26.7, "target_old": 48.0, "peak3": 34.5, "peak_hour": 15}, {"store_id": "S038", "store_name": "西安恒隆38号柜", "peer_group": "T2_核心百货", "age": 19, "x": 31.5, "y": 45.3, "q_code": "Q3", "q_label": "Q3_双弱预警店", "intensity": 19.1, "confidence": "特征明确", "bottlenecks": "BA排班错配/高峰拥堵漏单 | 目标偏松/流量红利掩盖短板", "strengths": "高客单套组专家", "comp_tag": "与竞品趋势持平", "migration": "效能滑落预警(Q2->Q3)", "hw_flag": "正常", "mall": 435.0, "floor": 11264.0, "passing": 2051.0, "entry": 261.0, "ar": 12.7, "cr": 14.9, "sar": 109.7, "atv": 1688.0, "old_ratio": 51.3, "target_old": 48.0, "peak3": 34.1, "peak_hour": 15}, {"store_id": "S027", "store_name": "武汉国金中心27号柜", "peer_group": "T2_核心百货", "age": 61, "x": 33.5, "y": 45.7, "q_code": "Q3", "q_label": "Q3_双弱预警店", "intensity": 17.1, "confidence": "特征明确", "bottlenecks": "目标偏松/流量红利掩盖短板", "strengths": "高转化标杆", "comp_tag": "与竞品趋势持平", "migration": "效能滑落预警(Q2->Q3)", "hw_flag": "正常", "mall": 496.0, "floor": 11881.0, "passing": 2080.0, "entry": 211.0, "ar": 10.1, "cr": 22.6, "sar": 104.4, "atv": 1412.0, "old_ratio": 58.3, "target_old": 48.0, "peak3": 35.1, "peak_hour": 15}, {"store_id": "S010", "store_name": "上海凯德10号柜", "peer_group": "T1_高奢旗舰", "age": 49, "x": 37.6, "y": 46.0, "q_code": "Q3", "q_label": "Q3_双弱预警店", "intensity": 13.0, "confidence": "特征明确", "bottlenecks": "BA排班错配/高峰拥堵漏单", "strengths": "-", "comp_tag": "与竞品趋势持平", "migration": "象限稳定", "hw_flag": "正常", "mall": 872.0, "floor": 19237.0, "passing": 3539.0, "entry": 483.0, "ar": 13.6, "cr": 15.0, "sar": 103.6, "atv": 2251.0, "old_ratio": 47.9, "target_old": 48.0, "peak3": 34.6, "peak_hour": 15}, {"store_id": "S037", "store_name": "武汉久光37号柜", "peer_group": "T2_核心百货", "age": 31, "x": 47.0, "y": 38.6, "q_code": "Q3", "q_label": "Q3_双弱预警店", "intensity": 11.8, "confidence": "特征明确", "bottlenecks": "过门不入(门头吸客弱)", "strengths": "-", "comp_tag": "与竞品趋势持平", "migration": "象限稳定", "hw_flag": "正常", "mall": 501.0, "floor": 16610.0, "passing": 2958.0, "entry": 336.0, "ar": 11.4, "cr": 20.0, "sar": 84.6, "atv": 1520.0, "old_ratio": 52.2, "target_old": 48.0, "peak3": 35.1, "peak_hour": 15}, {"store_id": "S019", "store_name": "苏州国金中心19号柜", "peer_group": "T1_高奢旗舰", "age": 31, "x": 39.1, "y": 46.0, "q_code": "Q3", "q_label": "Q3_双弱预警店", "intensity": 11.5, "confidence": "特征明确", "bottlenecks": "无显著漏斗断层", "strengths": "高转化标杆", "comp_tag": "与竞品趋势持平", "migration": "象限稳定", "hw_flag": "正常", "mall": 924.0, "floor": 22646.0, "passing": 3446.0, "entry": 597.0, "ar": 17.3, "cr": 20.8, "sar": 98.2, "atv": 2302.0, "old_ratio": 56.5, "target_old": 48.0, "peak3": 33.3, "peak_hour": 15}, {"store_id": "S020", "store_name": "上海大悦城20号柜", "peer_group": "T1_高奢旗舰", "age": 61, "x": 45.4, "y": 46.9, "q_code": "Q3", "q_label": "Q3_双弱预警店", "intensity": 5.6, "confidence": "特征明确", "bottlenecks": "无显著漏斗断层", "strengths": "-", "comp_tag": "与竞品趋势持平", "migration": "象限稳定", "hw_flag": "正常", "mall": 870.0, "floor": 26168.0, "passing": 4579.0, "entry": 746.0, "ar": 16.3, "cr": 16.4, "sar": 94.8, "atv": 2270.0, "old_ratio": 47.2, "target_old": 48.0, "peak3": 35.3, "peak_hour": 15}, {"store_id": "S004", "store_name": "深圳万象城老客专柜", "peer_group": "T1_高奢旗舰", "age": 55, "x": 57.9, "y": 1.5, "q_code": "Q4", "q_label": "Q4_流量漏斗店", "intensity": 49.1, "confidence": "高度典型", "bottlenecks": "过门不入(门头吸客弱) | 常规转化薄弱(试妆/货盘待查) | 吃老本/自然拉新枯竭", "strengths": "-", "comp_tag": "与竞品趋势持平", "migration": "象限稳定", "hw_flag": "正常", "mall": 974.0, "floor": 29269.0, "passing": 6753.0, "entry": 715.0, "ar": 10.6, "cr": 15.3, "sar": 94.0, "atv": 2424.0, "old_ratio": 77.1, "target_old": 48.0, "peak3": 33.4, "peak_hour": 16}, {"store_id": "S002", "store_name": "北京SKP一楼专柜", "peer_group": "T1_高奢旗舰", "age": 61, "x": 74.8, "y": 8.6, "q_code": "Q4", "q_label": "Q4_流量漏斗店", "intensity": 48.2, "confidence": "高度典型", "bottlenecks": "BA排班错配/高峰拥堵漏单 | 客单偏低(连带/套组不足)", "strengths": "-", "comp_tag": "与竞品趋势持平", "migration": "象限稳定", "hw_flag": "正常", "mall": 1310.0, "floor": 43863.0, "passing": 10985.0, "entry": 1716.0, "ar": 15.6, "cr": 8.9, "sar": 79.3, "atv": 1942.0, "old_ratio": 42.5, "target_old": 48.0, "peak3": 58.0, "peak_hour": 15}, {"store_id": "S005", "store_name": "成都太古里流量店", "peer_group": "T1_高奢旗舰", "age": 25, "x": 68.5, "y": 13.0, "q_code": "Q4", "q_label": "Q4_流量漏斗店", "intensity": 41.4, "confidence": "高度典型", "bottlenecks": "低客单稀释(引流品/单品依赖)", "strengths": "高转化标杆 | 新老双驱动标杆", "comp_tag": "跑赢竞品(份额扩张)", "migration": "象限稳定", "hw_flag": "正常", "mall": 1144.0, "floor": 36202.0, "passing": 8358.0, "entry": 1358.0, "ar": 16.2, "cr": 23.2, "sar": 86.2, "atv": 797.0, "old_ratio": 38.6, "target_old": 48.0, "peak3": 33.0, "peak_hour": 15}, {"store_id": "S028", "store_name": "西安大悦城28号柜", "peer_group": "T2_核心百货", "age": 19, "x": 66.4, "y": 20.1, "q_code": "Q4", "q_label": "Q4_流量漏斗店", "intensity": 34.1, "confidence": "高度典型", "bottlenecks": "BA排班错配/高峰拥堵漏单", "strengths": "-", "comp_tag": "跑输竞品(份额流失预警)", "migration": "象限稳定", "hw_flag": "正常", "mall": 707.0, "floor": 21357.0, "passing": 4100.0, "entry": 565.0, "ar": 13.8, "cr": 16.8, "sar": 94.1, "atv": 1357.0, "old_ratio": 55.8, "target_old": 48.0, "peak3": 34.5, "peak_hour": 15}, {"store_id": "S009", "store_name": "苏州银泰09号柜", "peer_group": "T1_高奢旗舰", "age": 5, "x": 63.1, "y": 28.0, "q_code": "Q4", "q_label": "Q4_流量漏斗店", "intensity": 25.6, "confidence": "高度典型", "bottlenecks": "过门不入(门头吸客弱) | 客单偏低(连带/套组不足)", "strengths": "新老双驱动标杆", "comp_tag": "与竞品趋势持平", "migration": "象限稳定", "hw_flag": "正常", "mall": 1092.0, "floor": 31786.0, "passing": 7274.0, "entry": 764.0, "ar": 10.5, "cr": 15.8, "sar": 96.3, "atv": 1831.0, "old_ratio": 26.4, "target_old": 20.0, "peak3": 34.3, "peak_hour": 15}, {"store_id": "S033", "store_name": "深圳银泰33号柜", "peer_group": "T2_核心百货", "age": 49, "x": 60.4, "y": 28.9, "q_code": "Q4", "q_label": "Q4_流量漏斗店", "intensity": 23.6, "confidence": "高度典型", "bottlenecks": "常规转化薄弱(试妆/货盘待查) | 客单偏低(连带/套组不足)", "strengths": "强吸客门头", "comp_tag": "与竞品趋势持平", "migration": "象限稳定", "hw_flag": "正常", "mall": 580.0, "floor": 17490.0, "passing": 4071.0, "entry": 644.0, "ar": 15.8, "cr": 16.0, "sar": 91.0, "atv": 1259.0, "old_ratio": 49.5, "target_old": 48.0, "peak3": 34.0, "peak_hour": 15}, {"store_id": "S040", "store_name": "上海万象城40号柜", "peer_group": "T2_核心百货", "age": 10, "x": 62.2, "y": 34.2, "q_code": "Q4", "q_label": "Q4_流量漏斗店", "intensity": 20.0, "confidence": "特征明确", "bottlenecks": "铺位动线死角 | 客单偏低(连带/套组不足)", "strengths": "-", "comp_tag": "与竞品趋势持平", "migration": "象限稳定", "hw_flag": "正常", "mall": 732.0, "floor": 23443.0, "passing": 3413.0, "entry": 427.0, "ar": 12.5, "cr": 18.2, "sar": 96.1, "atv": 1223.0, "old_ratio": 42.3, "target_old": 35.0, "peak3": 34.4, "peak_hour": 15}, {"store_id": "S025", "store_name": "成都银泰25号柜", "peer_group": "T2_核心百货", "age": 31, "x": 66.0, "y": 47.1, "q_code": "Q4", "q_label": "Q4_流量漏斗店", "intensity": 16.3, "confidence": "特征明确", "bottlenecks": "过门不入(门头吸客弱) | VIP留存流失预警", "strengths": "高转化标杆", "comp_tag": "与竞品趋势持平", "migration": "象限稳定", "hw_flag": "正常", "mall": 692.0, "floor": 20013.0, "passing": 4314.0, "entry": 467.0, "ar": 10.8, "cr": 22.3, "sar": 96.6, "atv": 1486.0, "old_ratio": 35.6, "target_old": 48.0, "peak3": 34.0, "peak_hour": 16}, {"store_id": "S013", "store_name": "深圳久光13号柜", "peer_group": "T1_高奢旗舰", "age": 19, "x": 66.0, "y": 49.4, "q_code": "Q4", "q_label": "Q4_流量漏斗店", "intensity": 16.0, "confidence": "特征明确", "bottlenecks": "过门不入(门头吸客弱)", "strengths": "-", "comp_tag": "跑赢竞品(份额扩张)", "migration": "象限稳定", "hw_flag": "正常", "mall": 1118.0, "floor": 35497.0, "passing": 8075.0, "entry": 851.0, "ar": 10.5, "cr": 16.0, "sar": 111.9, "atv": 2222.0, "old_ratio": 51.1, "target_old": 48.0, "peak3": 34.2, "peak_hour": 15}, {"store_id": "S030", "store_name": "上海恒隆30号柜", "peer_group": "T2_核心百货", "age": 19, "x": 56.8, "y": 36.5, "q_code": "Q4", "q_label": "Q4_流量漏斗店", "intensity": 15.1, "confidence": "特征明确", "bottlenecks": "客单偏低(连带/套组不足)", "strengths": "-", "comp_tag": "与竞品趋势持平", "migration": "象限稳定", "hw_flag": "正常", "mall": 637.0, "floor": 20144.0, "passing": 3214.0, "entry": 401.0, "ar": 12.5, "cr": 18.1, "sar": 96.8, "atv": 1290.0, "old_ratio": 41.1, "target_old": 48.0, "peak3": 33.4, "peak_hour": 15}, {"store_id": "S022", "store_name": "广州恒隆22号柜", "peer_group": "T2_核心百货", "age": 49, "x": 50.3, "y": 38.0, "q_code": "Q4", "q_label": "Q4_流量漏斗店", "intensity": 12.0, "confidence": "特征明确", "bottlenecks": "目标偏松/流量红利掩盖短板", "strengths": "-", "comp_tag": "与竞品趋势持平", "migration": "象限稳定", "hw_flag": "正常", "mall": 525.0, "floor": 18598.0, "passing": 2887.0, "entry": 329.0, "ar": 11.4, "cr": 18.0, "sar": 109.5, "atv": 1624.0, "old_ratio": 55.9, "target_old": 48.0, "peak3": 34.0, "peak_hour": 14}, {"store_id": "S023", "store_name": "深圳来福士23号柜", "peer_group": "T2_核心百货", "age": 49, "x": 52.6, "y": 38.5, "q_code": "Q4", "q_label": "Q4_流量漏斗店", "intensity": 11.8, "confidence": "特征明确", "bottlenecks": "铺位动线死角 | 常规转化薄弱(试妆/货盘待查) | 客单偏低(连带/套组不足) | 目标偏松/流量红利掩盖短板", "strengths": "强吸客门头", "comp_tag": "与竞品趋势持平", "migration": "象限稳定", "hw_flag": "正常", "mall": 673.0, "floor": 15007.0, "passing": 3200.0, "entry": 527.0, "ar": 16.5, "cr": 15.9, "sar": 106.0, "atv": 1222.0, "old_ratio": 42.9, "target_old": 48.0, "peak3": 32.8, "peak_hour": 14}, {"store_id": "S024", "store_name": "杭州万象城24号柜", "peer_group": "T2_核心百货", "age": 49, "x": 58.3, "y": 44.1, "q_code": "Q4", "q_label": "Q4_流量漏斗店", "intensity": 10.2, "confidence": "特征明确", "bottlenecks": "过门不入(门头吸客弱)", "strengths": "-", "comp_tag": "跑赢竞品(份额扩张)", "migration": "象限稳定", "hw_flag": "正常", "mall": 657.0, "floor": 18357.0, "passing": 3360.0, "entry": 391.0, "ar": 11.6, "cr": 18.4, "sar": 103.8, "atv": 1338.0, "old_ratio": 43.1, "target_old": 48.0, "peak3": 35.3, "peak_hour": 15}, {"store_id": "S006", "store_name": "杭州武林银泰店", "peer_group": "T1_高奢旗舰", "age": 41, "x": 54.8, "y": 42.5, "q_code": "Q4", "q_label": "Q4_流量漏斗店", "intensity": 8.9, "confidence": "特征明确", "bottlenecks": "客单偏低(连带/套组不足)", "strengths": "-", "comp_tag": "竞品数据存疑(不采信)", "migration": "象限稳定", "hw_flag": "正常", "mall": 958.0, "floor": 28460.0, "passing": 6022.0, "entry": 841.0, "ar": 14.0, "cr": 16.9, "sar": 97.0, "atv": 2055.0, "old_ratio": 47.2, "target_old": 48.0, "peak3": 34.8, "peak_hour": 15}];
+const GROUPS = ["T1_高奢旗舰", "T2_核心百货"];
+const COLORS = { Q1: "#22c55e", Q4: "#f59e0b", Q2: "#38bdf8", Q3: "#ef4444" };
+
+const groupSel = document.getElementById("groupFilter");
+GROUPS.forEach(g => {
+  const opt = document.createElement("option");
+  opt.value = g; opt.textContent = g; groupSel.appendChild(opt);
+});
+
+function getFiltered() {
+  const g = groupSel.value;
+  const q = document.getElementById("quadFilter").value;
+  const kw = document.getElementById("searchInput").value.trim().toLowerCase();
+  return DATA.filter(d =>
+    (g === "ALL" || d.peer_group === g) &&
+    (q === "ALL" || d.q_code === q) &&
+    (!kw || d.store_name.toLowerCase().includes(kw) || d.store_id.toLowerCase().includes(kw))
+  );
+}
+
+function renderKPIs(rows) {
+  const defs = [
+    ["Q1", "Q1 明星标杆店", COLORS.Q1, "高流量 × 高效能"],
+    ["Q4", "Q4 流量漏斗店 (首要整改)", COLORS.Q4, "高流量 × 低效能"],
+    ["Q2", "Q2 逆势精耕店 (潜力黑马)", COLORS.Q2, "低流量 × 高效能"],
+    ["Q3", "Q3 双弱预警店 (重构/止损)", COLORS.Q3, "低流量 × 低效能"],
+  ];
+  const n = rows.length || 1;
+  document.getElementById("kpiStrip").innerHTML = defs.map(([code, title, col, desc]) => {
+    const cnt = rows.filter(r => r.q_code === code).length;
+    return `<div class="kpi" style="border-left-color:${col}">
+      <div class="label">${title}</div>
+      <div class="val" style="color:${col}">${cnt} 家 <span style="font-size:13px;color:var(--muted)">(${(cnt*100/n).toFixed(0)}%)</span></div>
+      <div class="sub">${desc}</div>
+    </div>`;
+  }).join("");
+}
+
+function showDetail(d) {
+  const col = COLORS[d.q_code] || "#d4af37";
+  const bPills = d.bottlenecks.split(" | ").map(t =>
+    `<span class="pill ${t === '无显著漏斗断层' ? 'pill-ok' : 'pill-warn'}">${t}</span>`
+  ).join("");
+  const sPills = d.strengths === "-" ? "" : d.strengths.split(" | ").map(t =>
+    `<span class="pill pill-ok">${t}</span>`
+  ).join("");
+  document.getElementById("detailPanel").innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <strong style="font-size:16px;color:#fff">${d.store_name} (${d.store_id})</strong>
+      <span class="pill" style="background:${col}26;color:${col};border:1px solid ${col}">${d.q_label}</span>
+    </div>
+    <div style="color:var(--muted);font-size:12px;margin:4px 0 10px 0;">
+      分组：${d.peer_group} ｜ 店龄：${d.age}月 ｜ 典型度：${d.confidence} (距原点 ${d.intensity}) ｜ 硬件：${d.hw_flag}
+    </div>
+    <div><strong>Level 2 病灶诊断：</strong><br/>${bPills}</div>
+    ${sPills ? `<div style="margin-top:6px;"><strong>优势亮点：</strong><br/>${sPills}</div>` : ""}
+    <div style="margin-top:6px;">
+      <strong>Level 3 校验与趋势：</strong>
+      <span class="pill pill-info">${d.comp_tag}</span>
+      <span class="pill pill-info">${d.migration}</span>
+    </div>
+    <div class="metric-grid">
+      <div class="metric-cell"><div class="m-name">X 场域势能分</div><div class="m-val">${d.x}</div></div>
+      <div class="metric-cell"><div class="m-name">Y 经营效能分</div><div class="m-val">${d.y}</div></div>
+      <div class="metric-cell"><div class="m-name">销售达成率</div><div class="m-val">${d.sar}%</div></div>
+      <div class="metric-cell"><div class="m-name">进店率 (进/过)</div><div class="m-val">${d.ar}%</div></div>
+      <div class="metric-cell"><div class="m-name">成交转化率</div><div class="m-val">${d.cr}%</div></div>
+      <div class="metric-cell"><div class="m-name">客单价 (ATV)</div><div class="m-val">¥${d.atv}</div></div>
+      <div class="metric-cell"><div class="m-name">老客占比 (目标)</div><div class="m-val">${d.old_ratio}% (${d.target_old}%)</div></div>
+      <div class="metric-cell"><div class="m-name">Top3高峰占比</div><div class="m-val">${d.peak3}% (${d.peak_hour}点峰)</div></div>
+      <div class="metric-cell"><div class="m-name">过店 / 进店</div><div class="m-val">${d.passing} / ${d.entry}</div></div>
+    </div>
+  `;
+}
+
+function renderChart(rows) {
+  const svg = document.getElementById("quadSvg");
+  const W = 680, H = 500, pad = { l: 56, r: 24, t: 24, b: 48 };
+  const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+  const sx = v => pad.l + (v / 100) * pw;
+  const sy = v => pad.t + ph - (v / 100) * ph;
+
+  let html = "";
+  // Quadrant shaded zones
+  html += `<rect x="${sx(50)}" y="${sy(100)}" width="${sx(100)-sx(50)}" height="${sy(50)-sy(100)}" fill="rgba(34,197,94,0.06)"/>`;
+  html += `<rect x="${sx(50)}" y="${sy(50)}" width="${sx(100)-sx(50)}" height="${sy(0)-sy(50)}" fill="rgba(245,158,11,0.06)"/>`;
+  html += `<rect x="${sx(0)}" y="${sy(100)}" width="${sx(50)-sx(0)}" height="${sy(50)-sy(100)}" fill="rgba(56,189,248,0.06)"/>`;
+  html += `<rect x="${sx(0)}" y="${sy(50)}" width="${sx(50)-sx(0)}" height="${sy(0)-sy(50)}" fill="rgba(239,68,68,0.06)"/>`;
+
+  // Hysteresis neutral band [47, 53]
+  html += `<rect x="${sx(47)}" y="${sy(100)}" width="${sx(53)-sx(47)}" height="${ph}" fill="rgba(255,255,255,0.03)"/>`;
+  html += `<rect x="${sx(0)}" y="${sy(53)}" width="${pw}" height="${sy(47)-sy(53)}" fill="rgba(255,255,255,0.03)"/>`;
+
+  // Grid & axes
+  [0, 25, 50, 75, 100].forEach(t => {
+    const dash = t === 50 ? 'stroke="#d4af37" stroke-width="1.5" stroke-dasharray="5,4"' : 'stroke="#24324d" stroke-width="1"';
+    html += `<line x1="${sx(t)}" y1="${pad.t}" x2="${sx(t)}" y2="${pad.t+ph}" ${dash}/>`;
+    html += `<line x1="${pad.l}" y1="${sy(t)}" x2="${pad.l+pw}" y2="${sy(t)}" ${dash}/>`;
+    html += `<text x="${sx(t)}" y="${H-24}" fill="#93a4c3" font-size="11" text-anchor="middle">${t}</text>`;
+    html += `<text x="${pad.l-10}" y="${sy(t)+4}" fill="#93a4c3" font-size="11" text-anchor="end">${t}</text>`;
+  });
+
+  // Quadrant captions
+  html += `<text x="${sx(97)}" y="${sy(95)}" fill="#22c55e" font-size="12" font-weight="700" text-anchor="end">Q1 明星标杆店</text>`;
+  html += `<text x="${sx(97)}" y="${sy(4)}" fill="#f59e0b" font-size="12" font-weight="700" text-anchor="end">Q4 流量漏斗店 (提效金矿)</text>`;
+  html += `<text x="${sx(3)}" y="${sy(95)}" fill="#38bdf8" font-size="12" font-weight="700" text-anchor="start">Q2 逆势精耕店</text>`;
+  html += `<text x="${sx(3)}" y="${sy(4)}" fill="#ef4444" font-size="12" font-weight="700" text-anchor="start">Q3 双弱预警店</text>`;
+  html += `<text x="${pad.l+pw/2}" y="${H-6}" fill="#cbd5e1" font-size="12" text-anchor="middle">X轴：外部场域流量势能指数 (TPI)</text>`;
+  html += `<text x="16" y="${pad.t+ph/2}" fill="#cbd5e1" font-size="12" text-anchor="middle" transform="rotate(-90 16 ${pad.t+ph/2})">Y轴：门店经营效能指数 (OEI)</text>`;
+
+  rows.forEach((d, idx) => {
+    const col = COLORS[d.q_code] || "#d4af37";
+    const r = d.hw_flag !== "正常" ? 8 : 6.5;
+    const stroke = d.hw_flag !== "正常" ? "#fff" : "#0b1120";
+    html += `<circle class="pt" data-idx="${idx}" cx="${sx(d.x)}" cy="${sy(d.y)}" r="${r}" fill="${col}" fill-opacity="0.88" stroke="${stroke}" stroke-width="1.6" style="cursor:pointer"/>`;
+    if (d.intensity >= 19 || rows.length <= 16) {
+      html += `<text x="${sx(d.x)+8}" y="${sy(d.y)+4}" fill="#cbd5e1" font-size="10">${d.store_name}</text>`;
+    }
+  });
+  svg.innerHTML = html;
+
+  const tip = document.getElementById("tooltip");
+  svg.querySelectorAll(".pt").forEach(el => {
+    const d = rows[Number(el.dataset.idx)];
+    el.addEventListener("mousemove", e => {
+      tip.style.display = "block";
+      tip.style.left = (e.clientX + 14) + "px";
+      tip.style.top = (e.clientY + 14) + "px";
+      tip.innerHTML = `<strong>${d.store_name}</strong> (${d.peer_group})<br/>
+        主标签：${d.q_label}<br/>
+        X=${d.x} ｜ Y=${d.y} ｜ 达成率=${d.sar}%<br/>
+        进店率=${d.ar}% ｜ 转化率=${d.cr}% ｜ 客单=¥${d.atv}<br/>
+        病灶：${d.bottlenecks}<br/>
+        竞品：${d.comp_tag}`;
+    });
+    el.addEventListener("mouseleave", () => tip.style.display = "none");
+    el.addEventListener("click", () => showDetail(d));
+  });
+}
+
+function renderTable(rows) {
+  const tbody = document.getElementById("storeTableBody");
+  tbody.innerHTML = rows.map((d, idx) => `
+    <tr data-idx="${idx}">
+      <td><strong>${d.store_name}</strong> <span style="color:var(--muted)">${d.store_id}</span></td>
+      <td>${d.peer_group}</td>
+      <td>${d.x}</td>
+      <td>${d.y}</td>
+      <td style="color:${COLORS[d.q_code]};font-weight:600">${d.q_label}</td>
+      <td>${d.bottlenecks}</td>
+      <td>${d.comp_tag}</td>
+      <td>${d.migration}</td>
+    </tr>
+  `).join("");
+  tbody.querySelectorAll("tr").forEach(tr => {
+    tr.addEventListener("click", () => showDetail(rows[Number(tr.dataset.idx)]));
+  });
+}
+
+function refresh() {
+  const rows = getFiltered();
+  renderKPIs(rows);
+  renderChart(rows);
+  renderTable(rows);
+  if (rows.length > 0) showDetail(rows[0]);
+}
+
+groupSel.addEventListener("change", refresh);
+document.getElementById("quadFilter").addEventListener("change", refresh);
+document.getElementById("searchInput").addEventListener("input", refresh);
+refresh();
+</script>
+</body>
+</html>
