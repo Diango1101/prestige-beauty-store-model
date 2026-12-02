@@ -1,0 +1,1490 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>高端美妆门店四象限模型 · 数据血缘与 KPI 计算全链路图谱</title>
+  <style>
+    :root, [data-theme="light"] {
+      --bg: #f4f6fb;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --border: #dde3ee;
+      --border-strong: #c2ccde;
+      --text: #0f172a;
+      --text-sub: #475569;
+      --text-muted: #64748b;
+      --shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+      --shadow-hover: 0 8px 24px rgba(15, 23, 42, 0.12);
+      --c-raw: #4f46e5;
+      --c-raw-bg: #eef2ff;
+      --c-x: #0284c7;
+      --c-x-bg: #e0f2fe;
+      --c-y: #059669;
+      --c-y-bg: #d1fae5;
+      --c-scale: #d97706;
+      --c-scale-bg: #fef3c7;
+      --c-tag: #7c3aed;
+      --c-tag-bg: #ede9fe;
+      --c-comp: #dc2626;
+      --c-comp-bg: #fee2e2;
+      --code-bg: #f1f5f9;
+      --code-text: #1e293b;
+      --line-dim: rgba(100, 116, 139, 0.12);
+    }
+    [data-theme="dark"] {
+      --bg: #0b1120;
+      --surface: #131c31;
+      --surface-soft: #0f172a;
+      --border: #26344f;
+      --border-strong: #3b4f75;
+      --text: #f1f5f9;
+      --text-sub: #cbd5e1;
+      --text-muted: #94a3b8;
+      --shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+      --shadow-hover: 0 10px 28px rgba(0, 0, 0, 0.55);
+      --c-raw: #818cf8;
+      --c-raw-bg: rgba(129, 140, 248, 0.14);
+      --c-x: #38bdf8;
+      --c-x-bg: rgba(56, 189, 248, 0.14);
+      --c-y: #34d399;
+      --c-y-bg: rgba(52, 211, 153, 0.14);
+      --c-scale: #fbbf24;
+      --c-scale-bg: rgba(251, 191, 36, 0.14);
+      --c-tag: #c084fc;
+      --c-tag-bg: rgba(192, 132, 252, 0.15);
+      --c-comp: #f87171;
+      --c-comp-bg: rgba(248, 113, 113, 0.14);
+      --code-bg: #0b1222;
+      --code-text: #e2e8f0;
+      --line-dim: rgba(148, 163, 184, 0.12);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Microsoft YaHei", "PingFang SC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 13px;
+      line-height: 1.55;
+    }
+    .page { max-width: 1520px; margin: 0 auto; padding: 18px 20px 44px; }
+
+    /* Header */
+    .topbar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 20px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+    .topbar h1 { margin: 0; font-size: 19px; font-weight: 800; letter-spacing: 0.2px; }
+    .topbar .sub { color: var(--text-sub); font-size: 13px; margin-top: 4px; }
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .btn {
+      border: 1px solid var(--border-strong);
+      background: var(--surface-soft);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 7px 13px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .btn:hover { border-color: var(--c-raw); color: var(--c-raw); }
+    .btn.active { background: var(--c-raw); border-color: var(--c-raw); color: #fff; }
+
+    /* Legend & Quick Filter Strip */
+    .legend-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 16px;
+      margin-bottom: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .legend-items { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; font-size: 12px; color: var(--text-sub); }
+    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 5px; vertical-align: middle; }
+    .hint-chip {
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--c-raw-bg);
+      color: var(--c-raw);
+      font-weight: 600;
+    }
+
+    /* 5-Column Data Lineage Board */
+    .flow-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: var(--shadow);
+      overflow-x: auto;
+      margin-bottom: 16px;
+    }
+    .flow-board {
+      position: relative;
+      min-width: 1220px;
+    }
+    .flow-lines {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+      overflow: visible;
+    }
+    .flow-grid {
+      position: relative;
+      z-index: 2;
+      display: grid;
+      grid-template-columns: 1.05fr 1.28fr 1.15fr 0.95fr 1.12fr;
+      gap: 36px;
+      align-items: start;
+    }
+    .col-header {
+      text-align: center;
+      padding: 8px 10px;
+      border-radius: 10px;
+      margin-bottom: 12px;
+      font-weight: 800;
+      font-size: 13px;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+    }
+    .col-header span { display: block; font-size: 11px; font-weight: 500; color: var(--text-muted); margin-top: 2px; }
+    .col-stack { display: flex; flex-direction: column; gap: 10px; }
+
+    /* Node Cards */
+    .fnode {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-left-width: 4px;
+      border-radius: 10px;
+      padding: 9px 11px;
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.2s ease, border-color 0.15s ease;
+      position: relative;
+    }
+    .fnode:hover { transform: translateY(-1px); box-shadow: var(--shadow-hover); }
+    .fnode.dimmed { opacity: 0.24; }
+    .fnode.highlighted {
+      box-shadow: 0 0 0 2px var(--hl-color, var(--c-raw)), var(--shadow-hover);
+      opacity: 1;
+    }
+    .fnode.selected {
+      box-shadow: 0 0 0 3px var(--hl-color, var(--c-raw)), var(--shadow-hover);
+      opacity: 1;
+    }
+    .node-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 3px; }
+    .node-title { font-weight: 700; font-size: 12.5px; color: var(--text); }
+    .node-badge {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 1px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .node-formula {
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 11px;
+      background: var(--code-bg);
+      color: var(--code-text);
+      padding: 4px 7px;
+      border-radius: 5px;
+      margin: 4px 0;
+      white-space: pre-line;
+      word-break: break-word;
+    }
+    .node-plain { font-size: 11.5px; color: var(--text-sub); line-height: 1.45; }
+
+    /* Color theme helpers */
+    .t-raw { border-left-color: var(--c-raw); --hl-color: var(--c-raw); }
+    .t-raw .node-badge { background: var(--c-raw-bg); color: var(--c-raw); }
+    .t-x { border-left-color: var(--c-x); --hl-color: var(--c-x); }
+    .t-x .node-badge { background: var(--c-x-bg); color: var(--c-x); }
+    .t-y { border-left-color: var(--c-y); --hl-color: var(--c-y); }
+    .t-y .node-badge { background: var(--c-y-bg); color: var(--c-y); }
+    .t-scale { border-left-color: var(--c-scale); --hl-color: var(--c-scale); }
+    .t-scale .node-badge { background: var(--c-scale-bg); color: var(--c-scale); }
+    .t-tag { border-left-color: var(--c-tag); --hl-color: var(--c-tag); }
+    .t-tag .node-badge { background: var(--c-tag-bg); color: var(--c-tag); }
+    .t-comp { border-left-color: var(--c-comp); --hl-color: var(--c-comp); }
+    .t-comp .node-badge { background: var(--c-comp-bg); color: var(--c-comp); }
+
+    /* Inspector Panel */
+    .inspector {
+      background: var(--surface);
+      border: 1.5px solid var(--border-strong);
+      border-radius: 14px;
+      padding: 16px 18px;
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+    }
+    .ins-head {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--border);
+    }
+    .ins-title { font-size: 15px; font-weight: 800; }
+    .ins-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+    @media (max-width: 860px) { .ins-grid { grid-template-columns: 1fr; } }
+    .ins-box {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 13px;
+    }
+    .ins-box h4 { margin: 0 0 6px 0; font-size: 12px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.3px; }
+    .ins-box .body { font-size: 12.5px; color: var(--text); line-height: 1.65; white-space: pre-line; }
+    .param-origin {
+      font-size: 11.5px;
+      color: var(--text-sub);
+      line-height: 1.6;
+      margin-top: 6px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      background: var(--surface-soft);
+      border: 1px dashed var(--border-strong);
+    }
+    .src-tag {
+      display: inline-block;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 4px;
+      margin-right: 4px;
+    }
+    .src-data { background: var(--c-x-bg); color: var(--c-x); }
+    .src-raw  { background: var(--c-raw-bg); color: var(--c-raw); }
+    .src-stat { background: var(--c-tag-bg); color: var(--c-tag); }
+    .src-cfg  { background: var(--c-scale-bg); color: var(--c-scale); }
+    .ins-formula-lg {
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 12.5px;
+      background: var(--code-bg);
+      color: var(--code-text);
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      white-space: pre-wrap;
+    }
+
+    /* Section 2: Business KPI Talk-Track Table */
+    .section-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+    }
+    .section-title { margin: 0 0 4px 0; font-size: 16px; font-weight: 800; }
+    .section-sub { margin: 0 0 14px 0; font-size: 12.5px; color: var(--text-sub); }
+    .kpi-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    .kpi-table th, .kpi-table td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      text-align: left;
+    }
+    .kpi-table th {
+      background: var(--surface-soft);
+      color: var(--text-sub);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .kpi-table tr:hover td { background: var(--surface-soft); }
+    .formula-pill {
+      display: inline-block;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 11.5px;
+      background: var(--code-bg);
+      color: var(--code-text);
+      padding: 4px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      margin-bottom: 4px;
+    }
+    .talk-quote {
+      border-left: 3px solid var(--c-y);
+      padding-left: 9px;
+      color: var(--text);
+      font-size: 12.5px;
+    }
+
+    /* Section 3: Live Business Simulator */
+    .sim-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+    @media (max-width: 980px) { .sim-grid { grid-template-columns: 1fr; } }
+    .slider-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px 16px;
+    }
+    @media (max-width: 640px) { .slider-grid { grid-template-columns: 1fr; } }
+    .s-item {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 12px;
+    }
+    .s-top { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; margin-bottom: 4px; }
+    .s-val { font-family: Consolas, monospace; color: var(--c-raw); }
+    .s-item input[type="range"] { width: 100%; accent-color: var(--c-raw); cursor: pointer; }
+    .s-note { font-size: 11px; color: var(--text-muted); }
+
+    .sim-output {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .score-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    .score-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      text-align: center;
+    }
+    .score-card .lbl { font-size: 11.5px; color: var(--text-muted); }
+    .score-card .num { font-size: 26px; font-weight: 800; font-family: Consolas, monospace; margin-top: 2px; }
+    .step-calc-log {
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 11.5px;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      line-height: 1.65;
+      white-space: pre-wrap;
+      margin-top: 10px;
+    }
+    .tag-pill {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      margin: 2px 4px 2px 0;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+<div class="page">
+  <!-- HEADER -->
+  <div class="topbar">
+    <div>
+      <h1>高端美妆门店四象限模型 · 数据血缘与 KPI 计算全链路图谱</h1>
+      <div class="sub">给业务讲清楚：<b>9 项 Raw Data → 怎么清洗算出每个 KPI → 怎么标准化加权组合 → 如何落进四象限并打标</b></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn active" id="tabFlow">① 全链路数据流图</button>
+      <button class="btn" id="tabGuide">② 业务解释速查表（公式+大白话）</button>
+      <button class="btn" id="tabSim">③ 现场调数试算器</button>
+      <button class="btn" id="btnTheme">切换深色/浅色</button>
+    </div>
+  </div>
+
+  <!-- TAB 1: FULL DATA LINEAGE FLOW -->
+  <div id="paneFlow">
+    <div class="legend-bar">
+      <div class="legend-items">
+        <span><i class="dot" style="background:var(--c-raw)"></i>原始数据 Raw Data（9+2项）</span>
+        <span><i class="dot" style="background:var(--c-x)"></i>X轴 · 外部场域势能流向</span>
+        <span><i class="dot" style="background:var(--c-y)"></i>Y轴 · 门店经营效能流向</span>
+        <span><i class="dot" style="background:var(--c-scale)"></i>百分制映射与防抖</span>
+        <span><i class="dot" style="background:var(--c-tag)"></i>最终四象限与病灶标</span>
+        <span><i class="dot" style="background:var(--c-comp)"></i>竞品旁路审计（绝不进打分）</span>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <span class="hint-chip">点击或悬停任意卡片 → 高亮上下游完整计算链路</span>
+        <button class="btn" id="btnClearSel" style="padding:4px 10px;font-size:12px;">重置高亮</button>
+      </div>
+    </div>
+
+    <!-- 5-COLUMN INTERACTIVE FLOW BOARD -->
+    <div class="flow-card">
+      <div class="flow-board" id="flowBoard">
+        <svg class="flow-lines" id="flowLines"></svg>
+        <div class="flow-grid">
+          <!-- COLUMN 1: RAW DATA -->
+          <div class="col-stack">
+            <div class="col-header">第 1 列：原始数据 Raw Data<span>9 项核心指标 + 2 项分组属性</span></div>
+
+            <div class="fnode t-raw" id="raw_meta">
+              <div class="node-top"><span class="node-title">基础属性：店型分组 & 店龄</span><span class="node-badge">分组基准</span></div>
+              <div class="node-plain">如 T1高奢旗舰 / T2核心百货；店龄（月）决定老客占比目标线</div>
+            </div>
+
+            <div class="fnode t-raw" id="raw_mall">
+              <div class="node-top"><span class="node-title">① 商场客流指数</span><span class="node-badge">外部客观</span></div>
+              <div class="node-plain">第三方/商场大盘客流指数（例：恒隆 1280）</div>
+            </div>
+
+            <div class="fnode t-raw" id="raw_floor">
+              <div class="node-top"><span class="node-title">② 楼层客流</span><span class="node-badge">外部较客观</span></div>
+              <div class="node-plain">门店所在楼层（1F妆区）月客流人次（例：42,000）</div>
+            </div>
+
+            <div class="fnode t-raw" id="raw_pass">
+              <div class="node-top"><span class="node-title">③ 门店过店客流</span><span class="node-badge">客流设备</span></div>
+              <div class="node-plain">门前 1.2–1.5m 经过人次（例：10,500）</div>
+            </div>
+
+            <div class="fnode t-raw" id="raw_hour">
+              <div class="node-top"><span class="node-title">④ 按小时进店客流</span><span class="node-badge">客流设备</span></div>
+              <div class="node-plain">每天 10:00–21:00 分小时进店人次（12 个时段向量）</div>
+            </div>
+
+            <div class="fnode t-raw" id="raw_cr">
+              <div class="node-top"><span class="node-title">⑤ 门店成交转化率</span><span class="node-badge">POS/客流</span></div>
+              <div class="node-plain">成交订单数 ÷ 进店客流（例：18.5%）</div>
+            </div>
+
+            <div class="fnode t-raw" id="raw_sar">
+              <div class="node-top"><span class="node-title">⑥ 门店销售达成率</span><span class="node-badge">财务目标</span></div>
+              <div class="node-plain">实际销售额 ÷ 销售目标（例：108%）</div>
+            </div>
+
+            <div class="fnode t-raw" id="raw_atv">
+              <div class="node-top"><span class="node-title">⑦ 客单价 (ATV)</span><span class="node-badge">POS收银</span></div>
+              <div class="node-plain">平均每笔订单金额（高化常见 ¥1,500–¥3,200）</div>
+            </div>
+
+            <div class="fnode t-raw" id="raw_cust">
+              <div class="node-top"><span class="node-title">⑧ 新客数 & 老客数</span><span class="node-badge">CRM会员</span></div>
+              <div class="node-plain">当期成交的新客人数、老客人数</div>
+            </div>
+
+            <div class="fnode t-comp" id="raw_comp">
+              <div class="node-top"><span class="node-title">⑨ 竞品门店销售数</span><span class="node-badge">店长上报·仅参考</span></div>
+              <div class="node-plain">主观噪声大，严禁进入主轴计分，走独立校验通道</div>
+            </div>
+          </div>
+
+          <!-- COLUMN 2: CLEANING & DERIVED KPIs -->
+          <div class="col-stack">
+            <div class="col-header">第 2 列：清洗与单指标 KPI 计算<span>每个 KPI 怎么从 Raw Data 算出来</span></div>
+
+            <div class="fnode t-x" id="kpi_traffic">
+              <div class="node-top"><span class="node-title">外场三层对数客流</span><span class="node-badge">X轴原料</span></div>
+              <div class="node-formula">ln(1+商场), ln(1+楼层), ln(1+过店)</div>
+              <div class="node-plain">大白话：取自然对数压平大店差距；另算 <b>楼层/商场</b>、<b>过店/楼层</b> 专查铺位死角</div>
+            </div>
+
+            <div class="fnode t-y" id="kpi_ar">
+              <div class="node-top"><span class="node-title">KPI-1：门头吸客力</span><span class="node-badge">清洗+防稀释</span></div>
+              <div class="node-formula">①修补异常小时→总进店E (验E≤P)&#10;②残差 ε = ln(E+1) - (α+β·ln(P+1))</div>
+              <div class="node-plain">大白话：先洗掉设备掉线，再看同等过店客流下你比同组多拉进门多少人（防1F大通道稀释）</div>
+            </div>
+
+            <div class="fnode t-y" id="kpi_hour_shape">
+              <div class="node-top"><span class="node-title">衍生KPI：高峰拥堵指数</span><span class="node-badge">小时形态</span></div>
+              <div class="node-formula">Top3占比 = 前3忙时÷全天&#10;波动CV = 小时标准差÷小时均值</div>
+              <div class="node-plain">大白话：看客流是不是扎堆在下午2–5点，帮转化率区分“人手不够”还是“不会卖”</div>
+            </div>
+
+            <div class="fnode t-y" id="kpi_cr">
+              <div class="node-top"><span class="node-title">KPI-2：场内转化力</span><span class="node-badge">核心内功</span></div>
+              <div class="node-formula">缩尾(2%~98%) → CR</div>
+              <div class="node-plain">大白话：去掉极端异常值后的成交转化率，衡量 BA 试妆体验与逼单能力</div>
+            </div>
+
+            <div class="fnode t-y" id="kpi_sar">
+              <div class="node-top"><span class="node-title">KPI-3：商业达成力</span><span class="node-badge">结果锚点</span></div>
+              <div class="node-formula">缩尾(2%~98%) → SAR</div>
+              <div class="node-plain">大白话：守住业绩结果底线，缩尾防止某店靠团购刷出250%带偏全盘</div>
+            </div>
+
+            <div class="fnode t-y" id="kpi_atv">
+              <div class="node-top"><span class="node-title">KPI-4：客单变现力</span><span class="node-badge">高化重点</span></div>
+              <div class="node-formula">ln(1 + ATV)</div>
+              <div class="node-plain">大白话：衡量套组连带与高奢线升级能力，防止靠低价单支口红/派样冲单稀释</div>
+            </div>
+
+            <div class="fnode t-y" id="kpi_cmh">
+              <div class="node-top"><span class="node-title">KPI-5：客群健康力</span><span class="node-badge">双维防吃老本</span></div>
+              <div class="node-formula">拉新率 = 新客 ÷ 进店&#10;均衡分 = exp(-(老客占比 - 目标r*)² / 2σ²)</div>
+              <div class="node-plain">大白话：成熟店老客目标 48%（新店20%、成长35%）；太低缺复购，太高是吃老本不拉新！</div>
+            </div>
+
+            <div class="fnode t-comp" id="kpi_comp">
+              <div class="node-top"><span class="node-title">旁路KPI：竞品增速差 & 审计</span><span class="node-badge">反作弊门控</span></div>
+              <div class="node-formula">ΔR = ln(本店/上期) - ln(竞品/上期)&#10;背离度 = |竞品增速 - 商场楼层客流增速|</div>
+              <div class="node-plain">大白话：不比绝对销售额，只比增速差；若商场客流大涨却报竞品暴跌，直接拦截不采信</div>
+            </div>
+          </div>
+
+          <!-- COLUMN 3: STANDARDIZATION & DUAL-AXIS WEIGHTING -->
+          <div class="col-stack">
+            <div class="col-header">第 3 列：同组拉齐 & 双轴组合<span>不同单位如何公平加权合体</span></div>
+
+            <div class="fnode t-scale" id="step_zscore">
+              <div class="node-top"><span class="node-title">统一标尺：同组稳健 Z 分</span><span class="node-badge">去量纲</span></div>
+              <div class="node-formula">Z = (指标值 - 同组中位数) ÷ (1.4826 × MAD)</div>
+              <div class="node-plain">大白话：同档次门店排排坐——中位数 = 0 分，每比同组高 1 个标准身位 = +1 分，不受极端大店干扰</div>
+            </div>
+
+            <div class="fnode t-x" id="axis_x">
+              <div class="node-top"><span class="node-title">合成 X 轴：场域流量势能 (TPI)</span><span class="node-badge">外场机会</span></div>
+              <div class="node-formula">TPI = 0.50·Z(过店)&#10;    + 0.30·Z(楼层)&#10;    + 0.20·Z(商场)</div>
+              <div class="node-plain">大白话：离店门越近权重越高；用楼层和商场兜底，避免单个过店探头偏差误伤</div>
+            </div>
+
+            <div class="fnode t-y" id="axis_y">
+              <div class="node-top"><span class="node-title">合成 Y 轴：门店经营效能 (OEI)</span><span class="node-badge">高化精调权重</span></div>
+              <div class="node-formula">OEI = 0.25·Z(达成) + 0.22·Z(转化)&#10;    + 0.20·Z(客单) + 0.18·Z(客群)&#10;    + 0.15·Z(吸客)</div>
+              <div class="node-plain">大白话：结果占 25%、过程内功占 75%（高化重点提高客单与新老客权重）；积累≥3期可开启 60%先验+40%CRITIC 自动调权</div>
+            </div>
+          </div>
+
+          <!-- COLUMN 4: 0-100 MAPPING & ANTI-JITTER -->
+          <div class="col-stack">
+            <div class="col-header">第 4 列：百分制映射 & 防抖<span>转成老板直观的 0–100 分</span></div>
+
+            <div class="fnode t-scale" id="step_score">
+              <div class="node-top"><span class="node-title">S 曲线转 0–100 分</span><span class="node-badge">直观打分</span></div>
+              <div class="node-formula">Score = 100 ÷ (1 + e^(-0.65·Z))</div>
+              <div class="node-plain">大白话：50 分 = 同组中位线，±1σ ≈ 66 / 34 分；头部好店能拉开 85 vs 94 分，不会全撞死在 100 分墙上</div>
+            </div>
+
+            <div class="fnode t-scale" id="step_smooth">
+              <div class="node-top"><span class="node-title">跨月平滑 & 迟滞防抖</span><span class="node-badge">标签稳定</span></div>
+              <div class="node-formula">本月最终分 = 0.6×本月 + 0.4×上月&#10;缓冲带：[47, 53] 临界不轻易跳象限</div>
+              <div class="node-plain">大白话：过滤单月档期偶发波动；门店在 50 分线附近小幅晃动时不会月月翻牌变标签</div>
+            </div>
+          </div>
+
+          <!-- COLUMN 5: FINAL OUTPUT TAGS -->
+          <div class="col-stack">
+            <div class="col-header">第 5 列：最终业务打标输出<span>直接派单到岗的 3 层体检结果</span></div>
+
+            <div class="fnode t-tag" id="out_l1">
+              <div class="node-top"><span class="node-title">L1：经典四象限主标签</span><span class="node-badge">互斥战略定位</span></div>
+              <div class="node-formula">X≥50,Y≥50 → Q1明星标杆(需达成≥90%)&#10;X≥50,Y&lt;50 → Q4流量漏斗(头号整改)&#10;X&lt;50,Y≥50 → Q2逆势精耕(给流量)&#10;X&lt;50,Y&lt;50 → Q3双弱预警(重整止损)</div>
+              <div class="node-plain">大白话：一眼分清谁该复制、谁是整改ROI最高的漏斗金矿、谁是缺流量的黑马</div>
+            </div>
+
+            <div class="fnode t-tag" id="out_l2">
+              <div class="node-top"><span class="node-title">L2：8 大漏斗病灶归因标</span><span class="node-badge">Z &lt; -0.67 触发</span></div>
+              <div class="node-plain">
+                • <b>铺位动线死角</b>（找拓展/商场）<br/>
+                • <b>过门不入</b>（找VM改橱窗陈列）<br/>
+                • <b>BA排班错配/高峰拥堵</b>（改排班）<br/>
+                • <b>常规转化薄弱</b>（查试妆/货盘）<br/>
+                • <b>低客单稀释</b>（控单品、推套组）<br/>
+                • <b>吃老本枯竭 / VIP流失</b>（CRM）<br/>
+                • <b>目标偏高/偏松提示</b>（总部复核）
+              </div>
+            </div>
+
+            <div class="fnode t-comp" id="out_l3">
+              <div class="node-top"><span class="node-title">L3：竞品校验 & 迁移标</span><span class="node-badge">外部印证</span></div>
+              <div class="node-plain">
+                • 竞品：跑赢竞品 / 跑输竞品 / 商圈共寒 / <b>竞品数据存疑(不采信)</b><br/>
+                • 趋势：内功跃升 / 效能滑落预警 / 场域衰退
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- NODE DETAIL INSPECTOR -->
+    <div class="inspector" id="inspector">
+      <div class="ins-head">
+        <div>
+          <span class="node-badge" id="insBadge" style="background:var(--c-raw-bg);color:var(--c-raw);margin-right:8px;">全链路导读</span>
+          <span class="ins-title" id="insTitle">点击上方任意一个环节，查看“怎么算 + 怎么给业务讲”</span>
+        </div>
+        <span id="insChain" style="font-size:12px;color:var(--text-muted);">当前：显示全部血缘连线</span>
+      </div>
+      <div class="ins-grid">
+        <div class="ins-box">
+          <h4>精确计算公式</h4>
+          <div class="ins-formula-lg" id="insFormula">Raw Data (9项) → 清洗与KPI计算 → 同组稳健Z分 → X/Y加权合成 → 0-100平滑映射 → 3层精准打标</div>
+        </div>
+        <div class="ins-box">
+          <h4>公式入参与常数来由（每个符号从哪来）</h4>
+          <div class="body" id="insParams">本模型中所有公式的入参均归为 4 类透明来源，绝无黑盒：
+• 【原始输入】来自 9 项业务表原始字段与 2 项门店基础属性
+• 【当期数据自动算出】如回归斜率/截距(α,β)、中位数/MAD、CRITIC客观权重，全部由当期真实数据算出
+• 【统计学固定常数】如 1.4826(正态MAD换算系数)、e(自然常数)、±0.67(P25/P75分位点)
+• 【行业先验/可调参数】如高化权重、老客靶心48%、平滑系数0.6等，均集中在 ModelConfig 中可随时按品牌调整</div>
+        </div>
+        <div class="ins-box">
+          <h4>怎么给业务方解释（大白话话术）</h4>
+          <div class="body" id="insTalk">“我们这套模型不是拍脑袋打分，而是把【商场给的客流机会（X轴）】和【门店自己把流量变现的能力（Y轴）】分开算：每家店先跟同档次兄弟店拉齐，再逐项算出进店、转化、客单、新老客和达成 5 项内功，最后自动告诉你属于哪个象限、漏斗断在哪一步。”</div>
+        </div>
+        <div class="ins-box">
+          <h4>真实数字算例</h4>
+          <div class="body" id="insExample">点击任意卡片（比如【KPI-1：门头吸客力】看 α/β 怎么来的，或点击【KPI-5：客群健康力】、【统一标尺】），这里会立刻展示每个入参的来源与真实数字推演！</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2: BUSINESS EXPLANATION CHEAT SHEET -->
+  <div id="paneGuide" class="hidden">
+    <div class="section-card">
+      <h2 class="section-title">面向业务的 KPI 计算说明书（公式 + 每个入参来由 + 大白话话术）</h2>
+      <p class="section-sub">把 9 个原始数据变成最终得分的 8 个核心算子全部摊开，每个符号写明从哪来，零黑盒。（注：<code>ln</code> 读作“老恩 / 自然对数”，作用是把超大数字的倍数差距压平。）</p>
+      <div style="overflow-x:auto;">
+        <table class="kpi-table">
+          <thead>
+            <tr>
+              <th style="width:13%;">KPI / 步骤</th>
+              <th style="width:12%;">用到哪些 Raw Data</th>
+              <th style="width:33%;">精确计算公式 & 每个入参/常数的计算来由</th>
+              <th style="width:25%;">怎么跟业务讲（大白话话术）</th>
+              <th style="width:17%;">数字举个例子</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><b>1. 同组稳健 Z 分</b><br/><span style="color:var(--text-muted);font-size:11px;">统一所有指标量纲</span></td>
+              <td>全部进入打分的指标 + 店型分组</td>
+              <td>
+                <div class="formula-pill">Z = (x − Median) ÷ (1.4826 × MAD)</div>
+                <div class="param-origin">
+                  <div><span class="src-tag src-raw">原始/变换</span><code>x</code>：单店指标值（大客流/客单先取 <code>ln(1+x)</code>；样本≥10时先做 2%~98% 分位缩尾去极值）</div>
+                  <div><span class="src-tag src-data">数据算出</span><code>Median</code>：同店型组内当期中位数；<code>MAD</code> = <code>Median(|x − Median|)</code>（绝对中位差，防极端大店拉偏）</div>
+                  <div><span class="src-tag src-stat">统计常数</span><code>1.4826</code>：正态分布下 1/Φ⁻¹(0.75)≈1.4826，把 MAD 换算成与标准差 σ 等价的尺度（若 MAD=0 则回退 IQR/1.349）</div>
+                </div>
+              </td>
+              <td><div class="talk-quote">“客流是几万人、转化是百分之十几、客单是两千块，不能直接相加。让同档次门店排排坐，<b>中位数记 0 分，每比同组多拉开 1 个身位记 +1 分</b>。用中位数不用平均数，就算 1 家旗舰店爆单也不会把大家拉垮。”</div></td>
+              <td>T1组客单中位 ¥2000，身位差 ¥300：<br/>• ¥2300 的店 Z = <b>+1.0</b><br/>• ¥1700 的店 Z = <b>-1.0</b></td>
+            </tr>
+            <tr>
+              <td><b>2. 外部场域势能 (X轴 / TPI)</b><br/><span style="color:var(--c-x);font-size:11px;">仅决定横坐标 X，不进 Y 轴</span></td>
+              <td>① 商场客流<br/>② 楼层客流<br/>③ 过店客流</td>
+              <td>
+                <div class="formula-pill">TPI = 0.50·Z(ln过店) + 0.30·Z(ln楼层) + 0.20·Z(ln商场)</div>
+                <div class="param-origin">
+                  <div><span class="src-tag src-raw">原始输入</span>过店 <code>P</code>、楼层 <code>F</code>、商场 <code>M</code>，均先套 <code>ln(1+x)</code> 再做同组 Z 分</div>
+                  <div><span class="src-tag src-cfg">行业可调</span><code>0.50 / 0.30 / 0.20</code>：按“离店门远近+客观度”设定的默认权重（<code>ModelConfig.x_weights</code>）；<code>hybrid</code> 模式下自动与 CRITIC 客观权重按 60%/40% 融合</div>
+                </div>
+              </td>
+              <td><div class="talk-quote">“这三个数店长控制不了，代表商场给了多少饭吃。<b>门前 1.5 米过店客流离成交最近占 50%</b>，楼层占 30% 帮忙纠偏单个设备误差，商场大盘占 20%。TPI 只画横坐标，绝不给 Y 轴白送分。”</div></td>
+              <td>过店 Z=+1.6、楼层 +1.5、商场 +1.4 → 加权 TPI = <b>+1.53</b> → 映射约 <b>74.5 分</b></td>
+            </tr>
+            <tr>
+              <td><b>3. 门头吸客力</b><br/><span style="color:var(--c-y);font-size:11px;">Y轴权重 15%</span></td>
+              <td>③ 过店客流<br/>④ 按小时进店客流</td>
+              <td>
+                <div class="formula-pill">残差 ε = ln(E+1) − (α + β·ln(P+1))</div>
+                <div class="param-origin">
+                  <div><span class="src-tag src-raw">清洗汇总</span><code>E</code>：12 个营业小时洗掉断网 0 值/故障尖峰后求和（硬件异常 <code>E&gt;P</code> 时按 <code>0.95×P</code> 封顶保护）；<code>P</code>：门店过店客流</div>
+                  <div><span class="src-tag src-data">数据算出</span><code>α、β</code>：<b>不是拍脑袋设的！</b>当期正常门店 ≥20 家时，把全国门店的 <code>(ln(P+1), ln(E+1))</code> 画散点做最小二乘线性回归（等价 Excel 趋势线）自动算出：<code>β</code> 为斜率（客流弹性，护栏限制在 <code>[0.4, 1.1]</code>），<code>α = mean(ln(E+1) − β·ln(P+1))</code> 为截距（保证全网平均残差为 0）；若不足 20 店自动退回原始进店率 <code>E/P</code></div>
+                </div>
+              </td>
+              <td><div class="talk-quote">“<code>α</code> 和 <code>β</code> 是系统把全网所有门店的‘过店 vs 进店’拉出一条<b>全网平均趋势线</b>自动算出来的。你的店落在趋势线上方（ε&gt;0），说明同样门前过这么多人，你比大盘更能把人拉进门，防 1F 主干道稀释！”</div></td>
+              <td>过店 1 万人时趋势线预期进店 1200 人；你拉进 1800 人 → 残差 ε &gt; 0，吸客力高分！</td>
+            </tr>
+            <tr>
+              <td><b>4. 成交转化 & 高峰拥堵</b><br/><span style="color:var(--c-y);font-size:11px;">Y轴权重 22%</span></td>
+              <td>⑤ 成交转化率<br/>④ 按小时进店客流</td>
+              <td>
+                <div class="formula-pill">主分：Z(CR)<br/>诊断：Top3占比 = 前3忙时÷E；CV = std(E_h)÷mean(E_h)</div>
+                <div class="param-origin">
+                  <div><span class="src-tag src-raw">原始输入</span><code>CR</code> = 订单÷进店；<code>E_h</code> = 清洗后的分小时进店客流</div>
+                  <div><span class="src-tag src-stat">统计分位</span><code>Z(CR) &lt; -0.67</code>（低于全组后 25%）且 <code>Z(CV) &gt; +0.67</code> 或 <code>Z(Top3) &gt; +0.67</code>（高于前 25%）→ 自动触发【BA排班错配/高峰拥堵漏单】</div>
+                </div>
+              </td>
+              <td><div class="talk-quote">“转化率看 BA 试妆与逼单功力；高化一对一服务很耗时，如果转化低的同时<b>下午 3 小时挤进全天近六成客流</b>，系统自动报排班错配，不冤枉导购话术差。”</div></td>
+              <td>SKP柜台转化 8.5% 且 14–17 点占全天 59% → 自动报 <b>高峰拥堵漏单</b></td>
+            </tr>
+            <tr>
+              <td><b>5. 客单变现力 (ATV)</b><br/><span style="color:var(--c-y);font-size:11px;">Y轴权重 20%（高化加权）</span></td>
+              <td>⑦ 客单价</td>
+              <td>
+                <div class="formula-pill">Z(ln(1 + ATV))</div>
+                <div class="param-origin">
+                  <div><span class="src-tag src-raw">原始输入</span><code>ATV</code> = POS 客单价（元），取自然对数 <code>ln(1+ATV)</code> 压平高客单旗舰店与普通店价差</div>
+                  <div><span class="src-tag src-cfg">行业可调</span>Y 轴权重 <code>0.20</code>（高于大众零售 0.15），强化套组连带导向；若 <code>Z(CR)≥0</code> 且 <code>Z(ATV)&lt;-0.67</code> 触发【低客单稀释】</div>
+                </div>
+              </td>
+              <td><div class="talk-quote">“高端美妆最怕只卖单支口红或派样小样把转化率刷高、客单崩盘。提高客单权重到 <b>20%</b>，专门奖励能连带升级护肤套组和高奢线的专柜。”</div></td>
+              <td>转化 23% 但客单仅 ¥820（同组中位 ¥2000）→ 触发 <b>低客单稀释</b></td>
+            </tr>
+            <tr>
+              <td><b>6. 客群健康力</b><br/><span style="color:var(--c-y);font-size:11px;">Y轴权重 18%（高化加权）</span></td>
+              <td>⑧ 新客数、老客数<br/>④ 进店客流<br/>店龄（月）</td>
+              <td>
+                <div class="formula-pill">NCR = 新客÷E；H_mix = exp(-(r_old − r*)² ÷ 2σ²)<br/>客群分 = 0.50·Z(NCR) + 0.50·Z(H_mix)</div>
+                <div class="param-origin">
+                  <div><span class="src-tag src-raw">原始算出</span><code>NCR</code> = 新客数÷总进店（自然拉新效率）；<code>r_old</code> = 老客÷(新客+老客)</div>
+                  <div><span class="src-tag src-cfg">行业可调</span>靶心 <code>r*</code> 按店龄切换：新店(&lt;6月) <code>20%</code>、成长期(6–12月) <code>35%</code>、成熟店(≥12月) <code>48%</code>；钟形宽容度 <code>σ = 0.18</code>（偏离靶心 ±18% 内较温和，超过 ±25% 加速扣分）；<code>0.50/0.50</code> 均衡兼顾拉新与复购</div>
+                </div>
+              </td>
+              <td><div class="talk-quote">“不能把新老客简单相加（那就和转化重复算了）。一半看<b>把进店路人变新客的本事</b>，一半看<b>老客占比是不是贴近健康靶心（成熟店48%）</b>：太低留不住客，高达 78% 则是只靠企微吃老本！”</div></td>
+              <td>老客占比 78%（偏离 48% 靶心 +30%）→ H_mix 跌至 0.25，触发 <b>吃老本预警</b></td>
+            </tr>
+            <tr>
+              <td><b>7. 百分制映射 & 跨期防抖</b><br/><span style="color:var(--c-scale);font-size:11px;">把 Z 分变成 0–100 分</span></td>
+              <td>合成后的 TPI、OEI 与上期分数</td>
+              <td>
+                <div class="formula-pill">Score = 100 ÷ (1 + e^(-0.65·Z))<br/>最终分 = 0.6×本月 + 0.4×上月；缓冲带 [47, 53]</div>
+                <div class="param-origin">
+                  <div><span class="src-tag src-stat">数学常数</span><code>e ≈ 2.7183</code>（自然常数），构成平滑 S 曲线，严格单调落在 (0, 100)</div>
+                  <div><span class="src-tag src-cfg">标度与防抖</span><code>k = 0.65</code>：标定使中间区 Z=±1 刚好对应 65.7 / 34.3（约 ±15 分/身位），同时尾部不撞 0/100 死墙；<code>0.6/0.4</code>（EWMA平滑）与 <code>±3分</code> 迟滞带防临界门店月月跳标签；Q1 底线门控 <code>SAR ≥ 90%</code></div>
+                </div>
+              </td>
+              <td><div class="talk-quote">“Z 分业务不好懂，套一层平滑 S 曲线变成 <b>0–100 分（50 分就是中位线）</b>，既保留强店 85 vs 94 的区分度，又揉进上月 40% 底色，避免单月大促导致标签乱跳。”</div></td>
+              <td>Z = 0 → <b>50 分</b><br/>Z = +1 → <b>65.7 分</b><br/>Z = +2 → <b>78.6 分</b><br/>Z = +4 → <b>93.1 分</b></td>
+            </tr>
+            <tr>
+              <td><b>8. 竞品防作弊校验</b><br/><span style="color:var(--c-comp);font-size:11px;">独立旁路，0 权重</span></td>
+              <td>⑨ 竞品销售<br/>本店销售<br/>①② 商场/楼层客流</td>
+              <td>
+                <div class="formula-pill">ΔR = ln(本店本期/上期) − ln(竞品本期/上期)<br/>g_ext = 0.5·Δln(商场) + 0.5·Δln(楼层)</div>
+                <div class="param-origin">
+                  <div><span class="src-tag src-data">跨期算出</span>用对数增速差 <code>ΔR</code> 消除竞品面积/体量差异；若缺实际销售额自动用 <code>E×CR×ATV</code> 近似替代；<code>g_ext</code> 只取客观商场+楼层增速</div>
+                  <div><span class="src-tag src-cfg">审计阈值</span><code>±10%</code>：判定跑赢/跑输阈值；当 <code>g_ext − g_comp &gt; 35%</code> 且 <code>ΔR &gt; 25%</code>（或 <code>|g_comp − g_ext| &gt; 55%</code>）直接触发【竞品数据存疑(不采信)】</div>
+                </div>
+              </td>
+              <td><div class="talk-quote">“竞品是店长手工填报的，绝不放进打分，防止把竞品报低来抬高自己。只比相对增速，还会拿商场/楼层客观客流核对，明显背离大盘的数据直接屏蔽。”</div></td>
+              <td>商场客流 +4%，店长报竞品 -55% → 自动屏蔽标 <b>竞品数据存疑</b></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- PARAMETER PROVENANCE SUMMARY MATRIX -->
+    <div class="section-card">
+      <h2 class="section-title">老板最常问：模型里这么多系数，哪些是数据自动算的？哪些可以按我们品牌微调？</h2>
+      <p class="section-sub">把全模型所有参数按来源分成 4 类，开会直接一屏讲清透明度和可控性（所有可调参数均集中在 <code>store_quadrant_model.py</code> 的 <code>ModelConfig</code> 类顶部）。</p>
+      <div style="overflow-x:auto;">
+        <table class="kpi-table">
+          <thead>
+            <tr>
+              <th style="width:18%;">来源分类</th>
+              <th style="width:32%;">包含哪些参数 / 符号</th>
+              <th style="width:50%;">一句话说明与是否需要人工维护</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="src-tag src-raw">① 原始业务输入</span></td>
+              <td><code>M, F, P, E_h, CR, SAR, ATV, N_new, N_old, S_comp, peer_group, store_age</code></td>
+              <td>每期从商场/客流设备/POS/CRM/财务导出的原始事实数据，入口做一次合法性与物理校验。</td>
+            </tr>
+            <tr>
+              <td><span class="src-tag src-data">② 当期数据自动算出</span></td>
+              <td><code>α, β</code>（吸客回归截距与弹性斜率）、<code>Median, MAD</code>（同组中位与绝对中位差）、<code>CRITIC客观权重</code>、<code>同组中位小时曲线</code></td>
+              <td><b>完全无需人工填报</b>，程序每期根据当期真实全网数据自动拟合更新，随市场水位自适应变化。</td>
+            </tr>
+            <tr>
+              <td><span class="src-tag src-stat">③ 统计学固定常数</span></td>
+              <td><code>1.4826</code>（MAD转标准差系数）、<code>e≈2.7183</code>（自然常数）、<code>±0.67</code>（标准正态 P25/P75 分位点）</td>
+              <td>数学/统计学标准常数，<b>不需要修改</b>。</td>
+            </tr>
+            <tr>
+              <td><span class="src-tag src-cfg">④ 行业先验 / 业务可调</span></td>
+              <td>X轴权重(<code>0.5/0.3/0.2</code>)、Y轴权重(<code>0.25/0.22/0.20/0.18/0.15</code>)、老客靶心 <code>r*</code>(<code>20%/35%/48%</code>)与 <code>σ=0.18</code>、标度系数 <code>k=0.65</code>、平滑系数 <code>0.6/0.4</code>、缓冲带 <code>±3分</code>、Q1达标底线 <code>90%</code>、竞品背离门控 <code>35%</code></td>
+              <td>已按<b>高端美妆行业</b>给出最佳实践默认值；上线首月可拉 5–10 家熟悉门店盲测，按自家品牌复购特征在 <code>ModelConfig</code> 里 1 行代码微调。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 3: LIVE INTERACTIVE SIMULATOR -->
+  <div id="paneSim" class="hidden">
+    <div class="section-card">
+      <h2 class="section-title">现场给业务演示：拖动原始数据滑块，实时看每一步怎么算出四象限与标签</h2>
+      <p class="section-sub">基准设定为 <b>T1 高奢旗舰成熟店</b>（同组中位：商场 950 / 楼层 28,000 / 过店 6,000 / 进店率 14% / 转化率 18% / 客单 ¥2,000 / 达成率 100% / 老客靶心 48%）。</p>
+      <div class="sim-grid">
+        <div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+            <button class="btn" onclick="loadPreset('star')">载入：明星标杆店</button>
+            <button class="btn" onclick="loadPreset('congested')">载入：高峰拥堵漏斗店</button>
+            <button class="btn" onclick="loadPreset('eatold')">载入：吃老本专柜</button>
+            <button class="btn" onclick="loadPreset('lowatv')">载入：低客单稀释店</button>
+            <button class="btn" onclick="loadPreset('gem')">载入：逆势精耕黑马</button>
+          </div>
+          <div class="slider-grid">
+            <div class="s-item">
+              <div class="s-top"><span>① 商场客流指数</span><span class="s-val" id="v_mall">950</span></div>
+              <input type="range" id="in_mall" min="400" max="1500" step="10" value="950" />
+              <div class="s-note">同组中位 950 ｜ 进入 X 轴（权重 20%）</div>
+            </div>
+            <div class="s-item">
+              <div class="s-top"><span>② 楼层客流（月）</span><span class="s-val" id="v_floor">28000</span></div>
+              <input type="range" id="in_floor" min="8000" max="50000" step="500" value="28000" />
+              <div class="s-note">同组中位 28,000 ｜ 进入 X 轴（权重 30%）</div>
+            </div>
+            <div class="s-item">
+              <div class="s-top"><span>③ 门店过店客流（月）</span><span class="s-val" id="v_pass">6000</span></div>
+              <input type="range" id="in_pass" min="1500" max="14000" step="100" value="6000" />
+              <div class="s-note">同组中位 6,000 ｜ 进入 X 轴（权重 50%）</div>
+            </div>
+            <div class="s-item">
+              <div class="s-top"><span>④ 进店客流（由小时汇总）</span><span class="s-val" id="v_entry">840</span></div>
+              <input type="range" id="in_entry" min="150" max="2800" step="20" value="840" />
+              <div class="s-note">计算吸客力（Y轴 15%）与拉新率分母</div>
+            </div>
+            <div class="s-item">
+              <div class="s-top"><span>④-衍生 Top3 高峰客流占比</span><span class="s-val" id="v_peak">36%</span></div>
+              <input type="range" id="in_peak" min="26" max="68" step="1" value="36" />
+              <div class="s-note">正常 34–38%；&gt;48% 触发高峰拥堵诊断</div>
+            </div>
+            <div class="s-item">
+              <div class="s-top"><span>⑤ 门店成交转化率 (CR)</span><span class="s-val" id="v_cr">18.0%</span></div>
+              <input type="range" id="in_cr" min="5" max="32" step="0.5" value="18" />
+              <div class="s-note">同组中位 18% ｜ 进入 Y 轴（权重 22%）</div>
+            </div>
+            <div class="s-item">
+              <div class="s-top"><span>⑥ 门店销售达成率 (SAR)</span><span class="s-val" id="v_sar">100%</span></div>
+              <input type="range" id="in_sar" min="55" max="140" step="1" value="100" />
+              <div class="s-note">同组中位 100% ｜ Y轴 25% + Q1 底线≥90%</div>
+            </div>
+            <div class="s-item">
+              <div class="s-top"><span>⑦ 客单价 (ATV)</span><span class="s-val" id="v_atv">¥2000</span></div>
+              <input type="range" id="in_atv" min="700" max="3600" step="50" value="2000" />
+              <div class="s-note">同组中位 ¥2,000 ｜ 进入 Y 轴（权重 20%）</div>
+            </div>
+            <div class="s-item">
+              <div class="s-top"><span>⑧ 老客成交占比（成熟店）</span><span class="s-val" id="v_old">48%</span></div>
+              <input type="range" id="in_old" min="15" max="85" step="1" value="48" />
+              <div class="s-note">健康靶心 48% ｜ 偏低=留存差，偏高=吃老本</div>
+            </div>
+            <div class="s-item">
+              <div class="s-top"><span>⑨ 竞品环比增速（店长填报）</span><span class="s-val" id="v_comp">+0%</span></div>
+              <input type="range" id="in_comp" min="-60" max="40" step="2" value="0" />
+              <div class="s-note">不进打分！仅做旁路增速校验与防虚报审计</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="sim-output">
+          <div class="score-pair">
+            <div class="score-card">
+              <div class="lbl">X 轴：场域流量势能 (TPI)</div>
+              <div class="num" id="out_x" style="color:var(--c-x)">50.0</div>
+            </div>
+            <div class="score-card">
+              <div class="lbl">Y 轴：门店经营效能 (OEI)</div>
+              <div class="num" id="out_y" style="color:var(--c-y)">50.0</div>
+            </div>
+          </div>
+
+          <div style="margin-bottom:8px;">
+            <div style="font-size:12px;color:var(--text-muted);margin-bottom:4px;">最终自动打标结果：</div>
+            <div id="out_tags"></div>
+          </div>
+
+          <svg id="simQuad" viewBox="0 0 340 210" style="width:100%;max-width:360px;display:block;margin:8px auto;"></svg>
+
+          <div class="step-calc-log" id="out_log"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===================== NODE METADATA & DAG EDGES =====================
+const EDGES = [
+  // Raw -> Column 2
+  { from: "raw_meta", to: "kpi_cmh", color: "var(--c-y)" },
+  { from: "raw_meta", to: "step_zscore", color: "var(--c-scale)" },
+  { from: "raw_mall", to: "kpi_traffic", color: "var(--c-x)" },
+  { from: "raw_floor", to: "kpi_traffic", color: "var(--c-x)" },
+  { from: "raw_pass", to: "kpi_traffic", color: "var(--c-x)" },
+  { from: "raw_pass", to: "kpi_ar", color: "var(--c-y)" },
+  { from: "raw_hour", to: "kpi_ar", color: "var(--c-y)" },
+  { from: "raw_hour", to: "kpi_hour_shape", color: "var(--c-y)" },
+  { from: "raw_hour", to: "kpi_cmh", color: "var(--c-y)" },
+  { from: "raw_cr", to: "kpi_cr", color: "var(--c-y)" },
+  { from: "raw_sar", to: "kpi_sar", color: "var(--c-y)" },
+  { from: "raw_atv", to: "kpi_atv", color: "var(--c-y)" },
+  { from: "raw_cust", to: "kpi_cmh", color: "var(--c-y)" },
+  { from: "raw_comp", to: "kpi_comp", color: "var(--c-comp)" },
+  { from: "raw_mall", to: "kpi_comp", color: "var(--c-comp)" },
+  { from: "raw_floor", to: "kpi_comp", color: "var(--c-comp)" },
+
+  // Column 2 -> Column 3
+  { from: "kpi_traffic", to: "step_zscore", color: "var(--c-x)" },
+  { from: "kpi_traffic", to: "axis_x", color: "var(--c-x)" },
+  { from: "kpi_ar", to: "step_zscore", color: "var(--c-y)" },
+  { from: "kpi_cr", to: "step_zscore", color: "var(--c-y)" },
+  { from: "kpi_sar", to: "step_zscore", color: "var(--c-y)" },
+  { from: "kpi_atv", to: "step_zscore", color: "var(--c-y)" },
+  { from: "kpi_cmh", to: "step_zscore", color: "var(--c-y)" },
+  { from: "step_zscore", to: "axis_x", color: "var(--c-x)" },
+  { from: "step_zscore", to: "axis_y", color: "var(--c-y)" },
+  { from: "kpi_hour_shape", to: "out_l2", color: "var(--c-tag)" },
+  { from: "kpi_comp", to: "out_l3", color: "var(--c-comp)" },
+
+  // Column 3 -> Column 4
+  { from: "axis_x", to: "step_score", color: "var(--c-x)" },
+  { from: "axis_y", to: "step_score", color: "var(--c-y)" },
+  { from: "step_score", to: "step_smooth", color: "var(--c-scale)" },
+
+  // Column 4 -> Column 5
+  { from: "step_smooth", to: "out_l1", color: "var(--c-tag)" },
+  { from: "step_smooth", to: "out_l3", color: "var(--c-tag)" },
+  { from: "kpi_traffic", to: "out_l2", color: "var(--c-tag)" },
+  { from: "axis_y", to: "out_l2", color: "var(--c-tag)" },
+  { from: "kpi_sar", to: "out_l1", color: "var(--c-scale)" },
+];
+
+const NODE_INFO = {
+  raw_meta: {
+    badge: "基础分组属性",
+    title: "店型分组 (peer_group) & 店龄 (store_age_months)",
+    formula: "peer_group：同组内标准化（如 T1高奢旗舰 / T2核心百货）\nstore_age_months：<6月新店(r*=20%) | 6~12月成长(35%) | ≥12月成熟(48%)",
+    params: "• 【原始输入】peer_group、store_age_months：来自门店主档表\n• 【行业可调】6月/12月分界与 r*=20%/35%/48%：均在 ModelConfig 中按高端美妆复购节奏设定，可按品牌自定义\n• 【防小样本规则】单分组不足 5 家（min_peer_group_size=5）时自动合并到全网标准化",
+    talk: "先给门店分班：恒隆旗舰店只跟旗舰店比，二线百货只跟二线百货比；同时新开业专柜本来就还没攒下老客，所以按店龄自动调低新店的老客考核目标，做到真正公平。",
+    example: "同样老客占比 25%：开业 4 个月的新店拿高分（超 20% 靶心），而开业 4 年的老店会触发【VIP 留存流失预警】。"
+  },
+  raw_mall: {
+    badge: "原始数据 ①",
+    title: "商场客流指数（客观外部大盘）",
+    formula: "输入：mall_traffic > 0\n去向：① ln(1+M) 进 X 轴(占 20%)；② 计算楼层承接率 F/M；③ 审计竞品真伪",
+    params: "• 【原始输入】mall_traffic：来自第三方/商场客观客流指数（入口校验必须 > 0）\n• 【数学变换】ln(1+M)：自然对数（读“老恩”），压平超级商业体与普通商场的倍数差；+1 防止取 0 报错",
+    talk: "代表整个商场的人气底盘。哪怕它是个指数、不是具体人数，经过对数和标准化之后就能无缝和楼层、过店人次相加。",
+    example: "上海恒隆商场指数 1280 vs 某老百货 460，一眼拉开商圈底盘差距。"
+  },
+  raw_floor: {
+    badge: "原始数据 ②",
+    title: "楼层客流（1F 妆区较客观流量）",
+    formula: "输入：floor_traffic > 0\n去向：① ln(1+F) 进 X 轴(占 30%)；② 算铺位曝光率 P/F；③ 审计竞品真伪",
+    params: "• 【原始输入】floor_traffic：门店所在楼层（高化多为 1F 妆区）的客观月客流人次（必须 > 0）\n• 【数学变换】ln(1+F)：自然对数去右偏后进入同组稳健 Z 分",
+    talk: "高端美妆主要集中在 1F 核心美妆区，楼层客流比单个柜台门前探头更客观稳定，给它 30% 权重可以稳住 X 轴、不怕单个设备漂移。",
+    example: "若商场很旺、但 1F 楼层流到铺位门前的比例 P/F 极低，算法会自动打标【铺位动线死角】，帮店长向拓展部说明情况。"
+  },
+  raw_pass: {
+    badge: "原始数据 ③",
+    title: "门店过店客流（1.2–1.5m 门前客流）",
+    formula: "输入：passing_traffic > 0\n去向：① ln(1+P) 进 X 轴(占 50%)；② 作为进店吸客力的分母/自变量",
+    params: "• 【原始输入】passing_traffic：门前 1.2–1.5 米客流设备采集人次（必须 > 0）\n• 【物理校验】与清洗后总进店 E 做 E ≤ P 检查，违背则标记硬件异常并触发 0.95 进店率上限保护",
+    talk: "真正经过专柜门前的潜在客流，离成交最近，所以是 X 轴最大头（50%）；同时它用来衡量‘门前过了这么多人，你到底拉进店多少’。",
+    example: "过店 10,500 人次时，既决定 X 轴高流量位置，也用来校验硬件（进店绝不能大于 10,500）。"
+  },
+  raw_hour: {
+    badge: "原始数据 ④",
+    title: "按小时进店客流（10:00–21:00 分时段人次）",
+    formula: "输入：每个营业小时 E_h ≥ 0\n去向：① 自动洗掉断网0值/故障尖峰 → 汇总总进店 E\n② 算出 Top3 高峰占比 & 小时波动 CV",
+    params: "• 【原始输入】每店每期各营业小时进店人次 E_h（若为日×小时明细，入口自动按小时聚合）\n• 【数据算出】同组中位小时曲线 peer_hour_share：当期同店型各小时占比的中位数\n• 【清洗规则】核心活跃时段(同组占比≥3%)出现 0 值判为掉线；单小时占全天>40%且超同组 4 倍判为尖峰故障，均按同组曲线自动插补",
+    talk: "我们没把小时数据浪费成简单求和！它干了三件大事：第一自动修补传感器掉线小时；第二算门头吸客力和新客转化率；第三抓取下午高峰拥堵程度，查 BA 排班是不是错配。",
+    example: "某店 14:00 探头断网录成 0，系统按同组 14 点占比自动补回；另一家店 14–17 点涌入全天 59% 客流，精准抓出排班瓶颈。"
+  },
+  raw_cr: {
+    badge: "原始数据 ⑤",
+    title: "门店成交转化率 (CR)",
+    formula: "CR = 成交订单数 ÷ 进店客流，范围 [0, 1]\n去向：缩尾 2% 后标准化，进 Y 轴（占 22%）",
+    params: "• 【原始输入】conversion_rate：由 POS 成交订单与进店客流算出（入口校验严格在 [0, 1] 区间）\n• 【去极值】winsor_limits = (2%, 98%)：样本 ≥10 时将头尾 2% 极端异常值拉回分位边界",
+    talk: "进店之后有多少人真正买单，直接体现 BA 试妆体验、货盘匹配度和促单能力。但我们会配合小时高峰占比一起看，避免误杀高峰爆满没人接待的门店。",
+    example: "同组转化中位数 18%：做到 27% 是强转化标杆，跌到 8.5% 且高峰拥堵则优先改排班。"
+  },
+  raw_sar: {
+    badge: "原始数据 ⑥",
+    title: "门店销售达成率 (SAR)",
+    formula: "SAR = 实际销售额 ÷ 销售目标\n去向：① 缩尾后进 Y 轴（占 25%）；② Q1 明星店硬底线门控（需≥90%）",
+    params: "• 【原始输入】sales_achievement_rate：实际销售额 ÷ 财务目标（如 1.08 代表 108%，校验 ≥ 0）\n• 【去极值】上下 2% 缩尾防止单店大额团购刷出 250% 拉垮全盘\n• 【业务底线】star_sar_gate = 0.90（可调）：评为 Q1 明星标杆的硬门槛",
+    talk: "公司目标已经综合了租金、城市等级和季节档期，所以达成率占 Y 轴最高单项权重（25%），确保高分门店必须有真金白银的业绩托底。",
+    example: "如果某店过程指标全排前 30% 但达成率只有 82%，系统会提示【目标疑似偏高/外部失速】，不会盲目封它为完美标杆。"
+  },
+  raw_atv: {
+    badge: "原始数据 ⑦",
+    title: "客单价 (ATV)",
+    formula: "ln(1 + ATV) → 同组稳健标准化 → 进 Y 轴（占 20%）",
+    params: "• 【原始输入】atv：POS 平均每笔成交金额（必须 > 0）\n• 【数学变换】ln(1+ATV)：取自然对数消除极高客单价（如顶奢套组大单）造成的右偏长尾",
+    talk: "高端美妆的核心利润来自套组连带和高奢抗老线升级。提高客单价权重到 20%，就能有效防止门店只靠卖单支口红或派样核销把转化率刷得虚高。",
+    example: "同样 20% 转化率，卖 ¥2,950 护肤套组的店比卖 ¥820 单品的店 Y 轴得分高出一大截。"
+  },
+  raw_cust: {
+    badge: "原始数据 ⑧",
+    title: "新客数 & 老客数",
+    formula: "老客占比 r_old = 老客 ÷ (新客+老客)\n新客进店转化 NCR = 新客 ÷ 进店客流",
+    params: "• 【原始输入】new_customers、old_customers：CRM 当期成交新客数与老客数（≥ 0）\n• 【防重复计分】不把“新客+老客总数”塞进打分（否则与“进店×转化”重复计分），而是专门提炼结构比例与拉新效率",
+    talk: "我们专门用新老客来衡量门店的中长期健康度：既要能把进店路人变成新客，又要保持健康的老客复购比例。",
+    example: "新客 40 人、老客 140 人 → 老客占比 78%，虽然业绩看着稳，但说明自然拉新停滞，立刻亮起【吃老本预警】。"
+  },
+  raw_comp: {
+    badge: "原始数据 ⑨ · 独立旁路",
+    title: "竞品门店销售数（店长上报，仅参考）",
+    formula: "严禁进入 X/Y 主轴（权重 = 0%）！\n仅用于第 3 层竞争相对增速校验与反虚报审计",
+    params: "• 【原始输入】competitor_sales：店长填报的同场竞品销售数（允许为空或缺失）\n• 【防操纵设计】权重强制为 0%，彻底隔离于 X/Y 评分体系之外，避免诱发虚报博弈",
+    talk: "这是店长打听来的手工数据，口径不一且容易产生博弈心理——一旦放进主轴考核，店长把竞品报低就能涨自己分。所以算法把它完全隔离在打分之外，只用来交叉印证趋势。",
+    example: "若商场和楼层客观客流明明涨了 5%，店长却报竞品暴跌 55%，系统当场标记【竞品数据存疑(不采信)】。"
+  },
+  kpi_traffic: {
+    badge: "X 轴原料 & 动线诊断",
+    title: "外场三层对数客流 & 动线比",
+    formula: "主轴原料：ln(1+M), ln(1+F), ln(1+P)\n诊断衍生：楼层承接 = F/M；铺位曝光 = P/F",
+    params: "• 【原始输入】M(商场)、F(楼层)、P(过店)\n• 【为什么 F/M 和 P/F 不进 X 轴】因为 ln(P/F) = ln(P) − ln(F)，放进 X 轴会与 ln(P)、ln(F) 产生精确线性共线性，因此单独剥离出来专供 L2 诊断【铺位动线死角】",
+    talk: "先对三层客流取自然对数（压平 10 倍量级差），准备进入 X 轴；同时额外算出 F/M 和 P/F，不重复计入 X 轴，专门留给第 5 列用来查是不是‘好商场差铺位’。",
+    example: "过店 10,000 vs 1,000（差 10 倍），取 ln 后变为 9.21 vs 6.91，分布立刻平滑。"
+  },
+  kpi_ar: {
+    badge: "KPI-1 · Y轴权重 15%",
+    title: "门头吸客力（清洗 + 防大通道稀释）",
+    formula: "门店数≥20：拟合 ln(E+1) = α + β·ln(P+1)，取残差 ε = 实际 - 预期\n门店数<20：直接用原始进店率 E/P（硬件异常上限截断 0.95）",
+    params: "• 【原始/清洗】E = 小时清洗后的总进店（若硬件报错 E>P，截断为 0.95×P）；P = 过店客流\n• 【当期数据自动回归算出】α 和 β 不是人为拍脑袋设的！正常门店 ≥20 家时，用全网所有正常门店的 (ln(P+1), ln(E+1)) 做最小二乘线性回归（np.polyfit，等价 Excel 散点趋势线）自动算出：\n  - β（斜率/客流弹性）：过店每涨 10% 全网平均进店涨多少，护栏截断在 [0.4, 1.1] 防噪声异常\n  - α（截距/全网水位）：mean(ln(E+1) − β·ln(P+1))，保证全网平均残差严格为 0\n• 【小样本回退】正常门店 <20 家时自动回退原始进店率 E/P，用不到 α 和 β",
+    talk: "α 和 β 是系统把全国所有门店的过店和进店画成一张散点图、拉出一条‘全网平均趋势线’自动算出来的。你家店的点在趋势线上方（ε>0），说明同样门前过这么多人你更能把人拉进门；防 1F 地铁口大通道稀释！",
+    example: "门前过店 1 万人全网趋势线预期进店 1,200 人；恒隆店拉进 2,100 人，残差大幅为正，证明陈列/迎宾极强。"
+  },
+  kpi_hour_shape: {
+    badge: "小时形态诊断 KPI",
+    title: "高峰拥堵指数（Top3 占比 & 波动 CV）",
+    formula: "Top3占比 = 最忙3小时进店之和 ÷ 全天总进店\nCV = std(小时进店) ÷ mean(小时进店)",
+    params: "• 【清洗数据算出】E_h = 清洗后的 12 个营业小时进店序列；E = ∑E_h\n• 【统计学定义】Top3 占比取客流最高的 3 个小时之和除以全天；CV（变异系数）= 小时标准差 ÷ 小时均值；另同步计算香农均衡熵 U_E（0=极端集中，1=全天均匀）\n• 【触发门槛】同组 Z(CV) > +0.67 或 Z(Top3) > +0.67（处于全组最拥堵前 25%）",
+    talk: "高化 BA 一对一试妆常需 20 分钟。如果一天客流分布均匀，4 个 BA 轻松应付；如果 60% 客流全压在下午 3 小时，必然排队漏单。这个 KPI 就是专查排班错配的听诊器。",
+    example: "正常门店 Top3 占比约 34%–38%；北京 SKP 样板店高达 59% 且转化率仅 8.5%，立刻精准归因到排班。"
+  },
+  kpi_cr: {
+    badge: "KPI-2 · Y轴权重 22%",
+    title: "场内转化力",
+    formula: "对 CR 做上下 2% 分位缩尾 → 进入同组稳健 Z 分",
+    params: "• 【原始输入】CR = 门店成交转化率\n• 【去极值参数】winsor_limits = (0.02, 0.98)（样本 ≥10 生效），防止极低基数门店出现异常高转化率扭曲标准差",
+    talk: "反映顾客跨进柜台后的承接成交能力。缩尾 2% 可以防止个别测试店或极低基数样本出现 95% 异常转化率把全组拉偏。",
+    example: "T1 组中位转化率 18%，做到 27% 约得 Z = +2.2，大幅拉高 Y 轴。"
+  },
+  kpi_sar: {
+    badge: "KPI-3 · Y轴权重 25%",
+    title: "商业结果达成力",
+    formula: "对 SAR 做上下 2% 分位缩尾 → 进入同组稳健 Z 分\n同时作为 Q1 明星标杆店硬门槛（SAR ≥ 90%）",
+    params: "• 【原始输入】SAR = 实际销售 ÷ 销售目标\n• 【去极值】上下 2% 分位缩尾（防个别店靠代购/团购冲出 250% 压垮其他店）\n• 【业务可调】star_sar_gate = 0.90（Q1 标杆硬底线，防止全盘下滑时把不达标的店封为明星）",
+    talk: "确保模型既讲过程效率也讲商业结果，同时防止靠单笔异常团购冲出 250% 达成率的门店扭曲评分。",
+    example: "达成率 118% → Z ≈ +2.0；若某店相对排名第一但达成率只有 82%，会被降级标为【相对领先(未达底线)】。"
+  },
+  kpi_atv: {
+    badge: "KPI-4 · Y轴权重 20%",
+    title: "客单变现力（高端美妆加权项）",
+    formula: "ln(1 + ATV) → 同组稳健 Z 分",
+    params: "• 【原始输入】ATV = 客单价（元）\n• 【数学变换】ln(1+ATV)：取自然对数压平右偏分布\n• 【行业可调】Y 轴权重 0.20（高于大众零售 0.15），体现高端美妆套组升级核心价值",
+    talk: "在高端美妆里，拉高客单靠的是专业护肤方案搭配和高奢精华/面霜升级，所以给予 20% 高权重，引导 BA 从‘卖单品’转向‘卖套组’。",
+    example: "同组客单中位 ¥2,000：¥2,950 拿强正分，¥820 即使转化率高也会被标出【低客单稀释】。"
+  },
+  kpi_cmh: {
+    badge: "KPI-5 · Y轴权重 18%",
+    title: "客群健康力（拉新 × 复购双驱动）",
+    formula: "NCR = 新客 ÷ 进店\n均衡分 H_mix = exp( -(r_old - r*)² / (2 × σ²) )\n客群分 = 0.50·Z(NCR) + 0.50·Z(H_mix)",
+    params: "• 【原始算出】NCR = 新客数 ÷ 清洗总进店 E；r_old = 老客数 ÷ (新客数 + 老客数)\n• 【行业可调参数（ModelConfig）】\n  - 靶心 r* 按店龄分层：新店(<6月) 0.20、成长期(6–12月) 0.35、成熟店(≥12月) 0.48\n  - 钟形宽度 σ = 0.18：控制偏离靶心时的容忍带宽（±18% 内扣分温和，偏离越大扣分越快）\n  - 内部配比 0.50 / 0.50：拉新与复购结构并重，合成后再做一次稳健标准化",
+    talk: "这是高端美妆区别于普通零售的关键设计：老客占比不是越高越好，也不是越低越好！成熟店 48% 左右最健康——太低是留不住 VIP，太高（如 78%）说明只靠企微吃老本、自然拉新枯竭。",
+    example: "成熟店老客 47% → 均衡分 0.998（满分）；老客 78% → 均衡分暴跌至 0.25，直接触发【吃老本预警】。"
+  },
+  kpi_comp: {
+    badge: "旁路审计 · 0 权重",
+    title: "竞品增速差 ΔR & 客流一致性审计",
+    formula: "ΔR = ln(本店本期/上期) - ln(竞品本期/上期)\ng_ext = 0.5·Δln(商场) + 0.5·Δln(楼层)",
+    params: "• 【跨期算出】本店销售优先取 actual_sales，缺失时自动用零售恒等式 E×CR×ATV 代理；取对数增速差 ΔR 彻底消除竞品面积/客单差异\n• 【客观基准】g_ext 仅用客观的商场+楼层对数增速均值（排除单店过店探头）\n• 【可调审计阈值】±10% 判定跑赢/跑输；当 g_ext − g_comp > 35% 且 ΔR > 25%（或 |g_comp − g_ext| > 55%）判定【竞品数据存疑(不采信)】",
+    talk: "因为竞品体量、面积和我们不一样，直接比绝对额毫无意义，只能比跨期增速差。而且还要拿客观商场/楼层客流来验真伪，防虚报。",
+    example: "本店跌 12%、竞品跌 13%、商场客流跌 14% → 判定【商圈共寒(同跌校准)】，证明不是店长失职！"
+  },
+  step_zscore: {
+    badge: "核心数学引擎",
+    title: "同组稳健标准化 (Robust Z-Score)",
+    formula: "Z_i = (x_i - Median(x)) ÷ (1.4826 × MAD(x))\n其中 MAD = Median(|x_i - Median(x)|)",
+    params: "• 【同组数据自动算出】Median = 同分组当期中位数；MAD = 各店与中位数绝对差的中位数\n• 【统计学固定常数】1.4826 = 1 / Φ⁻¹(0.75)，使正态分布下 1.4826×MAD 严格等价于标准差 σ\n• 【极端退化保护】若某组 >50% 数值完全相同导致 MAD=0，自动回退用四分位距 IQR/1.349 或标准差",
+    talk: "把人次、百分比、客单金额全部翻译成同一种语言：‘你比同档次门店的中位数强了几个标准身位’。用中位数/MAD 代替均值/标准差，极端大店永远带不偏全盘。",
+    example: "业务上只需记住：Z = 0 代表同组中位水平，+1 代表明显领先，-1 代表明显落后。"
+  },
+  axis_x: {
+    badge: "X 轴合成公式",
+    title: "外部场域流量势能指数 (TPI)",
+    formula: "TPI = 0.50·Z(ln过店) + 0.30·Z(ln楼层) + 0.20·Z(ln商场)",
+    params: "• 【行业先验权重（可调）】0.50 / 0.30 / 0.20 按“离成交距离 + 设备客观度”设定\n• 【可选客观融合（hybrid模式）】用 CRITIC 法（各指标标准差 × 与其他指标相关性冲突 ∑(1−|r|)）自动算出客观权重，再按 0.6×先验 + 0.4×CRITIC 融合\n• 【严格边界】TPI 只向下流向 X 轴坐标、原点距离与场域迁移，不参与 Y 轴与 L2 病灶计算",
+    talk: "把 3 层外场客观流量按‘离门远近’合成一个总分，专门回答：这家店占的坑位和商场流量红利到底大不大？",
+    example: "过店 Z=+1.6、楼层 +1.5、商场 +1.4 → TPI = 0.80 + 0.45 + 0.28 = +1.53。"
+  },
+  axis_y: {
+    badge: "Y 轴合成公式",
+    title: "门店经营效能指数 (OEI)",
+    formula: "OEI = 0.25·Z(达成) + 0.22·Z(转化) + 0.20·Z(客单)\n    + 0.18·Z(客群) + 0.15·Z(吸客)\n(混合模式：0.6·先验权重 + 0.4·CRITIC客观权重)",
+    params: "• 【行业先验权重（ModelConfig.y_weights）】达成 0.25 + 转化 0.22 + 客单 0.20 + 客群 0.18 + 吸客 0.15 = 1.00（高端美妆较通用零售显著提高客单与客群权重）\n• 【数据驱动校准（hybrid 模式）】积累 ≥3 期且样本 ≥10 时，可开启 CRITIC 客观赋权（自动降低高度相关指标的重复计权），按 λ=0.6 融合保持口径稳定",
+    talk: "把 5 个门店可控内功按高端美妆经营重心加权合体：25% 看结果达成，75% 看吸客/转化/套组客单/新老客全漏斗质量。",
+    example: "若只靠大流量达标但转化和客单差，Y 轴依然会被拉到 50 分以下，一眼暴露在 Q4 流量漏斗区！"
+  },
+  step_score: {
+    badge: "0–100 百分制映射",
+    title: "平滑 S 曲线 (Logistic 映射)",
+    formula: "Score = 100 ÷ (1 + e^(-0.65 × Z))",
+    params: "• 【再标准化】先对全网的 TPI_raw 和 OEI_raw 各做一次稳健 Z 分，确保 0 精准对齐全网中位数\n• 【数学常数】e ≈ 2.7183（自然常数），保证输出严格落在 (0, 100) 且单调保序\n• 【标度系数】k = 0.65（score_logistic_k，可调）：专门标定使中间区 Z=±1 落在 65.7/34.3（约 ±15 分/身位），同时两端拉出 88 vs 94 分的清晰梯度",
+    talk: "把抽象的 Z 分转成大家一看就懂的百分制：50 分就是中位线，每多 1 个身位约多 15 分；最棒的地方是头部超级强店能拉开 88 分 vs 94 分，不会全部堆死在 100 分。",
+    example: "Z = +3.0 → 87.5 分；Z = +4.2 → 93.9 分；Z = -2.5 → 16.5 分。"
+  },
+  step_smooth: {
+    badge: "跨期稳健防抖",
+    title: "EWMA 指数平滑 + [47, 53] 迟滞带",
+    formula: "最终分_t = 0.6 × 本期分 + 0.4 × 上期最终分\n若跨线但仍在 [47, 53] 缓冲带内 → 暂维持原象限",
+    params: "• 【业务可调平滑系数】ewma_alpha = 0.60（当期 60% 保证反应够快，上期 40% 吸收偶发波动；首期直接取当期值）\n• 【业务可调缓冲带】hysteresis_margin = 3.0（即 50 ± 3 = [47, 53]），避免 49.8→50.2 频繁变标签\n• 【典型度距离】d = √((X−50)² + (Y−50)²)；d < 5 为中位均衡，d ≥ 20 为高度典型",
+    talk: "防止某家店因为上个月搞了 3 天大促冲到 51 分、这个月掉回 49 分导致标签天天乱跳。让战略定性稳如磐石。",
+    example: "上月 46 分（Q4），本月刚过线到 51.5 分 → 落在缓冲带内先观察一期，连续站稳再晋升 Q1。"
+  },
+  out_l1: {
+    badge: "第 1 层输出 · 互斥",
+    title: "经典四象限主战略标签",
+    formula: "Q1 明星标杆(X≥50,Y≥50 且 SAR≥90%)\nQ4 流量漏斗(X≥50,Y<50) — 整改ROI最高\nQ2 逆势精耕(X<50,Y≥50) — 补流量提拔店长\nQ3 双弱预警(X<50,Y<50) — 降租换位或止损",
+    params: "• 【分割基准线】X₀ = 50、Y₀ = 50（由 Logistic 映射严格对应全网中位水平）\n• 【商业底线门控】star_sar_gate = 0.90（可调）：落在 Q1 但达成率 <90% 时自动降级标注【Q1_相对领先(未达底线)】",
+    talk: "一张四象限散点图直接给区域总和品牌 GM 分好资源优先级：先抢救右下角 Q4 流量漏斗（有客流却白白漏钱，见效最快），再给左上角 Q2 黑马店倾倒引流资源。",
+    example: "还会同步输出距原点距离 d：d ≥ 20 是‘高度典型’，排在最优先整改清单首位。"
+  },
+  out_l2: {
+    badge: "第 2 层输出 · 可多选",
+    title: "8 大漏斗病灶归因子标签",
+    formula: "凡单环节 Z < -0.67（约倒数 25%）自动触发对应病灶标",
+    params: "• 【统计学固定分位】-0.67 / +0.67 对应标准正态分布的下/上四分位（P25 / P75），即掉进同组倒数 25% 就亮红灯，排进前 25% 给优势标\n• 【各病灶专属判定阈值（均可调）】\n  - 铺位死角：z_mall > 0.30 且 F/M 或 P/F 低于 P25\n  - 吃老本/VIP流失：老客占比偏离店龄靶心 r* 超过 ±12%（且吃老本需叠加 z_ncr < -0.50）\n  - 目标失真：4 项过程均分 process_z > +0.50 却 SAR < 90%（或反之 process_z < -0.50 却 SAR ≥ 100%）",
+    talk: "解决‘知道分数低但不知道改什么’的痛点——直接把问题拆到具体责任部门：动线死角找拓展、过门不入找陈列 VM、高峰漏单找店长改排班、客单稀释找商品与培训。",
+    example: "北京 SKP 样板店自动打出【BA排班错配/高峰拥堵漏单 | 客单偏低】，督导进店直接对症下药。"
+  },
+  out_l3: {
+    badge: "第 3 层输出 · 校验与趋势",
+    title: "竞品校验标 & 周期迁移标",
+    formula: "竞品：跑赢 / 跑输 / 商圈共寒 / 竞品数据存疑\n迁移：内功跃升 / 效能滑落预警 / 场域衰退 / 象限稳定",
+    params: "• 【竞品校验阈值】±10% 增速差界定跑赢/跑输；本店/竞品/商场同跌超 8% 且差值 ≤10% 标【商圈共寒】；背离客流超 35% 标【存疑不采信】\n• 【迁移判定】对比上期与本期主象限：跨 Y 轴向上=内功跃升、向下=效能滑落预警；跨 X 轴向左=场域衰退、向右=场域回暖",
+    talk: "一方面用竞品印证业绩下滑是不是‘整个商场都在冷’（避免冤枉店长），另一方面盯住从 Q1 滑向 Q4 的掉队预警店，提前介入。",
+    example: "某店从上期 Q1 掉到本期 Q4 → 自动打出【效能滑落预警(Q1->Q4)】，马上触发督导复盘。"
+  }
+};
+
+// Build adjacency maps for upstream/downstream highlighting
+const parentsMap = {};
+const childrenMap = {};
+EDGES.forEach((e) => {
+  (childrenMap[e.from] = childrenMap[e.from] || []).push(e.to);
+  (parentsMap[e.to] = parentsMap[e.to] || []).push(e.from);
+});
+
+function getLineage(nodeId) {
+  const visited = new Set([nodeId]);
+  const qUp = [nodeId];
+  while (qUp.length) {
+    const cur = qUp.shift();
+    (parentsMap[cur] || []).forEach((p) => { if (!visited.has(p)) { visited.add(p); qUp.push(p); } });
+  }
+  const qDown = [nodeId];
+  while (qDown.length) {
+    const cur = qDown.shift();
+    (childrenMap[cur] || []).forEach((c) => { if (!visited.has(c)) { visited.add(c); qDown.push(c); } });
+  }
+  return visited;
+}
+
+let lockedNodeId = null;
+
+function drawEdges(activeSet = null) {
+  const board = document.getElementById("flowBoard");
+  const svg = document.getElementById("flowLines");
+  if (!board || !svg || board.offsetParent === null) return;
+
+  const bRect = board.getBoundingClientRect();
+  svg.setAttribute("width", bRect.width);
+  svg.setAttribute("height", bRect.height);
+
+  let html = `<defs>
+    <marker id="arr-x" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M 0 1 L 10 5 L 0 9 z" fill="var(--c-x)"/></marker>
+    <marker id="arr-y" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M 0 1 L 10 5 L 0 9 z" fill="var(--c-y)"/></marker>
+    <marker id="arr-scale" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M 0 1 L 10 5 L 0 9 z" fill="var(--c-scale)"/></marker>
+    <marker id="arr-tag" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M 0 1 L 10 5 L 0 9 z" fill="var(--c-tag)"/></marker>
+    <marker id="arr-comp" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M 0 1 L 10 5 L 0 9 z" fill="var(--c-comp)"/></marker>
+  </defs>`;
+
+  const markerFor = (c) => {
+    if (c.includes("--c-x")) return "url(#arr-x)";
+    if (c.includes("--c-y")) return "url(#arr-y)";
+    if (c.includes("--c-scale")) return "url(#arr-scale)";
+    if (c.includes("--c-comp")) return "url(#arr-comp)";
+    return "url(#arr-tag)";
+  };
+
+  EDGES.forEach((e) => {
+    const el1 = document.getElementById(e.from);
+    const el2 = document.getElementById(e.to);
+    if (!el1 || !el2) return;
+    const r1 = el1.getBoundingClientRect();
+    const r2 = el2.getBoundingClientRect();
+    const x1 = r1.right - bRect.left;
+    const y1 = r1.top + r1.height / 2 - bRect.top;
+    const x2 = r2.left - bRect.left - 3;
+    const y2 = r2.top + r2.height / 2 - bRect.top;
+    const dx = Math.max(30, (x2 - x1) * 0.48);
+
+    const isHot = !activeSet || (activeSet.has(e.from) && activeSet.has(e.to));
+    const stroke = isHot ? e.color : "var(--line-dim)";
+    const sw = activeSet && isHot ? 2.6 : 1.5;
+    const op = activeSet ? (isHot ? 0.95 : 0.35) : 0.45;
+    const dash = e.color.includes("--c-comp") ? 'stroke-dasharray="5,4"' : "";
+    const marker = isHot ? `marker-end="${markerFor(e.color)}"` : "";
+
+    html += `<path d="M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}" fill="none" stroke="${stroke}" stroke-width="${sw}" opacity="${op}" ${dash} ${marker} />`;
+  });
+
+  svg.innerHTML = html;
+}
+
+function applyHighlight(nodeId) {
+  const allNodes = document.querySelectorAll(".fnode");
+  if (!nodeId) {
+    allNodes.forEach((n) => n.classList.remove("dimmed", "highlighted", "selected"));
+    drawEdges(null);
+    document.getElementById("insChain").textContent = "当前：显示全部血缘连线";
+    return;
+  }
+  const lineage = getLineage(nodeId);
+  allNodes.forEach((n) => {
+    n.classList.remove("dimmed", "highlighted", "selected");
+    if (n.id === nodeId) n.classList.add("selected");
+    else if (lineage.has(n.id)) n.classList.add("highlighted");
+    else n.classList.add("dimmed");
+  });
+  drawEdges(lineage);
+
+  const info = NODE_INFO[nodeId];
+  if (info) {
+    document.getElementById("insBadge").textContent = info.badge;
+    document.getElementById("insTitle").textContent = info.title;
+    document.getElementById("insFormula").textContent = info.formula;
+    document.getElementById("insParams").textContent = info.params || "";
+    document.getElementById("insTalk").textContent = info.talk;
+    document.getElementById("insExample").textContent = info.example;
+    document.getElementById("insChain").textContent = `已高亮关联节点：${lineage.size} 个（${lockedNodeId ? "已锁定，点空白或重置取消" : "悬停预览，点击可锁定"}）`;
+  }
+}
+
+document.querySelectorAll(".fnode").forEach((el) => {
+  el.addEventListener("mouseenter", () => { if (!lockedNodeId) applyHighlight(el.id); });
+  el.addEventListener("mouseleave", () => { if (!lockedNodeId) applyHighlight(null); });
+  el.addEventListener("click", (ev) => {
+    ev.stopPropagation();
+    lockedNodeId = lockedNodeId === el.id ? null : el.id;
+    applyHighlight(lockedNodeId);
+  });
+});
+
+document.getElementById("btnClearSel").addEventListener("click", () => {
+  lockedNodeId = null;
+  applyHighlight(null);
+});
+document.getElementById("flowBoard").addEventListener("click", () => {
+  if (lockedNodeId) { lockedNodeId = null; applyHighlight(null); }
+});
+
+// ===================== TABS & THEME =====================
+const tabs = [
+  ["tabFlow", "paneFlow"],
+  ["tabGuide", "paneGuide"],
+  ["tabSim", "paneSim"]
+];
+tabs.forEach(([bId, pId]) => {
+  document.getElementById(bId).addEventListener("click", () => {
+    tabs.forEach(([ob, op]) => {
+      document.getElementById(ob).classList.toggle("active", ob === bId);
+      document.getElementById(op).classList.toggle("hidden", op !== pId);
+    });
+    if (pId === "paneFlow") requestAnimationFrame(() => drawEdges(lockedNodeId ? getLineage(lockedNodeId) : null));
+    if (pId === "paneSim") updateSim();
+  });
+});
+
+document.getElementById("btnTheme").addEventListener("click", () => {
+  const root = document.documentElement;
+  root.setAttribute("data-theme", root.getAttribute("data-theme") === "dark" ? "light" : "dark");
+  drawEdges(lockedNodeId ? getLineage(lockedNodeId) : null);
+});
+
+window.addEventListener("resize", () => drawEdges(lockedNodeId ? getLineage(lockedNodeId) : null));
+window.addEventListener("load", () => drawEdges(null));
+if (typeof ResizeObserver !== "undefined") {
+  new ResizeObserver(() => drawEdges(lockedNodeId ? getLineage(lockedNodeId) : null)).observe(document.getElementById("flowBoard"));
+}
+requestAnimationFrame(() => drawEdges(null));
+
+// ===================== LIVE SIMULATOR =====================
+const PRESETS = {
+  star:      { mall: 1280, floor: 42000, pass: 10500, entry: 2100, peak: 35, cr: 26.5, sar: 118, atv: 2950, old: 47, comp: 5 },
+  congested: { mall: 1320, floor: 44000, pass: 11200, entry: 1750, peak: 59, cr: 8.5,  sar: 78,  atv: 1850, old: 44, comp: 2 },
+  eatold:    { mall: 980,  floor: 30000, pass: 6800,  entry: 740,  peak: 36, cr: 15.0, sar: 94,  atv: 2500, old: 78, comp: 0 },
+  lowatv:    { mall: 1150, floor: 36000, pass: 8800,  entry: 1500, peak: 38, cr: 23.0, sar: 84,  atv: 820,  old: 40, comp: -2 },
+  gem:       { mall: 520,  floor: 13000, pass: 2600,  entry: 620,  peak: 34, cr: 28.0, sar: 116, atv: 3100, old: 49, comp: -4 },
+};
+
+function loadPreset(key) {
+  const p = PRESETS[key];
+  Object.entries(p).forEach(([k, v]) => {
+    const el = document.getElementById("in_" + k);
+    if (el) el.value = v;
+  });
+  updateSim();
+}
+
+function logistic100(z) { return 100 / (1 + Math.exp(-0.65 * z)); }
+
+function updateSim() {
+  const mall = Number(document.getElementById("in_mall").value);
+  const floor = Number(document.getElementById("in_floor").value);
+  const pass = Number(document.getElementById("in_pass").value);
+  const entry = Number(document.getElementById("in_entry").value);
+  const peak = Number(document.getElementById("in_peak").value);
+  const cr = Number(document.getElementById("in_cr").value);
+  const sar = Number(document.getElementById("in_sar").value);
+  const atv = Number(document.getElementById("in_atv").value);
+  const oldPct = Number(document.getElementById("in_old").value);
+  const compG = Number(document.getElementById("in_comp").value);
+
+  document.getElementById("v_mall").textContent = mall;
+  document.getElementById("v_floor").textContent = floor.toLocaleString();
+  document.getElementById("v_pass").textContent = pass.toLocaleString();
+  document.getElementById("v_entry").textContent = entry.toLocaleString();
+  document.getElementById("v_peak").textContent = peak + "%";
+  document.getElementById("v_cr").textContent = cr.toFixed(1) + "%";
+  document.getElementById("v_sar").textContent = sar + "%";
+  document.getElementById("v_atv").textContent = "¥" + atv.toLocaleString();
+  document.getElementById("v_old").textContent = oldPct + "%";
+  document.getElementById("v_comp").textContent = (compG >= 0 ? "+" : "") + compG + "%";
+
+  // Simulated peer medians & robust scales (matching T1 Prestige Beauty cohort)
+  const zMall = (Math.log1p(mall) - Math.log1p(950)) / 0.22;
+  const zFloor = (Math.log1p(floor) - Math.log1p(28000)) / 0.30;
+  const zPass = (Math.log1p(pass) - Math.log1p(6000)) / 0.36;
+
+  // Elasticity residual for attraction power (beta = 0.82)
+  const effEntry = Math.min(entry, 0.95 * pass);
+  const expectedLogE = Math.log1p(840) + 0.82 * (Math.log1p(pass) - Math.log1p(6000));
+  const arResid = Math.log1p(effEntry) - expectedLogE;
+  const zAr = arResid / 0.24;
+
+  const zCr = (cr - 18.0) / 4.2;
+  const zSar = (sar - 100.0) / 11.0;
+  const zAtv = (Math.log1p(atv) - Math.log1p(2000)) / 0.22;
+
+  // Customer mix health
+  const orders = effEntry * (cr / 100);
+  const newCust = orders * (1 - oldPct / 100);
+  const ncr = newCust / Math.max(effEntry, 1);
+  const zNcr = (ncr - 0.094) / 0.030;
+  const mixBal = Math.exp(-0.5 * Math.pow((oldPct / 100 - 0.48) / 0.18, 2));
+  const zMixBal = (mixBal - 0.90) / 0.14;
+  const zCmh = 0.5 * zNcr + 0.5 * zMixBal;
+
+  // Composite TPI & OEI -> normalized -> 0-100 logistic
+  const tpi = 0.50 * zPass + 0.30 * zFloor + 0.20 * zMall;
+  const oei = 0.25 * zSar + 0.22 * zCr + 0.20 * zAtv + 0.18 * zCmh + 0.15 * zAr;
+
+  const xScore = logistic100(tpi / 0.85);
+  const yScore = logistic100(oei / 0.52);
+
+  document.getElementById("out_x").textContent = xScore.toFixed(1);
+  document.getElementById("out_y").textContent = yScore.toFixed(1);
+
+  // L1 Tag
+  let l1 = "", l1Bg = "", l1Col = "";
+  if (xScore >= 50 && yScore >= 50) {
+    l1 = sar < 90 ? "Q1_相对领先(未达90%底线)" : "Q1_明星标杆店";
+    l1Bg = "var(--c-y-bg)"; l1Col = "var(--c-y)";
+  } else if (xScore >= 50 && yScore < 50) {
+    l1 = "Q4_流量漏斗店(首要整改)";
+    l1Bg = "var(--c-scale-bg)"; l1Col = "var(--c-scale)";
+  } else if (xScore < 50 && yScore >= 50) {
+    l1 = "Q2_逆势精耕店(潜力黑马)";
+    l1Bg = "var(--c-x-bg)"; l1Col = "var(--c-x)";
+  } else {
+    l1 = "Q3_双弱预警店";
+    l1Bg = "var(--c-comp-bg)"; l1Col = "var(--c-comp)";
+  }
+
+  // L2 Tags
+  const l2 = [];
+  if (entry > pass) l2.push("硬件客流异常(进店>过店)");
+  if (zPass > 0 && zAr < -0.67) l2.push("过门不入(门头吸客弱)");
+  if (zCr < -0.67) {
+    if (peak >= 48) l2.push("BA排班错配/高峰拥堵漏单");
+    else l2.push("常规转化薄弱(试妆/货盘待查)");
+  }
+  if (zAtv < -0.67) {
+    l2.push(zCr >= 0 ? "低客单稀释(引流品/单品依赖)" : "客单偏低(连带/套组不足)");
+  }
+  if (oldPct > 60 && zNcr < -0.5) l2.push("吃老本/自然拉新枯竭");
+  if (oldPct < 36) l2.push("VIP留存流失预警");
+  const procZ = (zAr + zCr + zAtv + zCmh) / 4;
+  if (procZ > 0.5 && sar < 90) l2.push("目标疑似偏高/外部失速");
+  if (procZ < -0.5 && sar >= 100) l2.push("目标偏松/红利掩盖短板");
+
+  // L3 Competitor audit (compare against mall/floor baseline shift = 0%)
+  const selfG = (sar - 100) * 0.8;
+  const deltaR = selfG - compG;
+  let l3 = "与竞品趋势持平";
+  if ((0 - compG > 35 && deltaR > 25) || Math.abs(compG) > 55) l3 = "竞品数据存疑(不采信)";
+  else if (deltaR > 10) l3 = "跑赢竞品(份额扩张)";
+  else if (deltaR < -10) l3 = "跑输竞品(份额流失预警)";
+
+  document.getElementById("out_tags").innerHTML =
+    `<span class="tag-pill" style="background:${l1Bg};color:${l1Col}">${l1}</span>` +
+    (l2.length ? l2.map(t => `<span class="tag-pill" style="background:var(--c-comp-bg);color:var(--c-comp)">${t}</span>`).join("")
+               : `<span class="tag-pill" style="background:var(--c-y-bg);color:var(--c-y)">无显著漏斗断层</span>`) +
+    `<span class="tag-pill" style="background:var(--c-tag-bg);color:var(--c-tag)">竞品：${l3}</span>`;
+
+  // Mini Quadrant Chart
+  const svg = document.getElementById("simQuad");
+  const pad = { l: 30, r: 14, t: 14, b: 24 };
+  const pw = 340 - pad.l - pad.r, ph = 210 - pad.t - pad.b;
+  const sx = v => pad.l + (v / 100) * pw;
+  const sy = v => pad.t + ph - (v / 100) * ph;
+  svg.innerHTML = `
+    <rect x="${pad.l}" y="${pad.t}" width="${pw}" height="${ph}" rx="6" fill="var(--surface)" stroke="var(--border)" />
+    <line x1="${sx(50)}" y1="${pad.t}" x2="${sx(50)}" y2="${pad.t+ph}" stroke="var(--border-strong)" stroke-dasharray="4,3" />
+    <line x1="${pad.l}" y1="${sy(50)}" x2="${pad.l+pw}" y2="${sy(50)}" stroke="var(--border-strong)" stroke-dasharray="4,3" />
+    <text x="${sx(96)}" y="${sy(88)}" text-anchor="end" font-size="10.5" font-weight="700" fill="var(--c-y)">Q1 明星标杆</text>
+    <text x="${sx(96)}" y="${sy(8)}" text-anchor="end" font-size="10.5" font-weight="700" fill="var(--c-scale)">Q4 流量漏斗</text>
+    <text x="${sx(4)}" y="${sy(88)}" text-anchor="start" font-size="10.5" font-weight="700" fill="var(--c-x)">Q2 逆势精耕</text>
+    <text x="${sx(4)}" y="${sy(8)}" text-anchor="start" font-size="10.5" font-weight="700" fill="var(--c-comp)">Q3 双弱预警</text>
+    <circle cx="${sx(xScore)}" cy="${sy(yScore)}" r="12" fill="${l1Col}" opacity="0.22" />
+    <circle cx="${sx(xScore)}" cy="${sy(yScore)}" r="6" fill="${l1Col}" stroke="var(--surface)" stroke-width="2" />
+    <text x="${pad.l+pw/2}" y="203" text-anchor="middle" font-size="10" fill="var(--text-muted)">X 场域分 (${xScore.toFixed(1)}) ｜ Y 效能分 (${yScore.toFixed(1)})</text>
+  `;
+
+  // Transparent step-by-step math readout
+  const rawArPct = (effEntry / pass * 100).toFixed(1);
+  document.getElementById("out_log").textContent =
+`【实时计算明细（每一步透明可验证）】
+1) X轴拆解：过店Z(${zPass.toFixed(2)})×50% + 楼层Z(${zFloor.toFixed(2)})×30% + 商场Z(${zMall.toFixed(2)})×20%
+   → 合成 TPI = ${tpi.toFixed(2)} → S曲线映射 X = ${xScore.toFixed(1)} 分
+
+2) Y轴拆解：
+   • 达成率 ${sar}%     → Z = ${zSar.toFixed(2)} × 25% = ${(0.25*zSar).toFixed(2)}
+   • 转化率 ${cr.toFixed(1)}%    → Z = ${zCr.toFixed(2)} × 22% = ${(0.22*zCr).toFixed(2)}
+   • 客单价 ¥${atv}   → Z = ${zAtv.toFixed(2)} × 20% = ${(0.20*zAtv).toFixed(2)}
+   • 客群(老客${oldPct}%,均衡${mixBal.toFixed(2)}) → Z = ${zCmh.toFixed(2)} × 18% = ${(0.18*zCmh).toFixed(2)}
+   • 吸客力(原始进店率${rawArPct}%) → Z = ${zAr.toFixed(2)} × 15% = ${(0.15*zAr).toFixed(2)}
+   → 合成 OEI = ${oei.toFixed(2)} → S曲线映射 Y = ${yScore.toFixed(1)} 分`;
+}
+
+["mall","floor","pass","entry","peak","cr","sar","atv","old","comp"].forEach((k) => {
+  document.getElementById("in_" + k).addEventListener("input", updateSim);
+});
+updateSim();
+</script>
+</body>
+</html>

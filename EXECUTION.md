@@ -17,6 +17,7 @@
 - `templates/input_template.xlsx`：真实业务数据填写模板（运行 `run_demo.py` 自动生成）。
 - `outputs/store_quadrant_results.xlsx`：最新一期及历史期四象限评分与三层打标明细。
 - `outputs/store_quadrant_report.html`：离线可直接在浏览器打开的交互式四象限散点看板。
+- `outputs/algorithm_data_flow.html`：独立的算法数据流与 KPI 计算说明，可离线直接在浏览器打开。
 
 ## 标准执行命令
 

@@ -43,6 +43,10 @@ python run_demo.py --input path/to/your_real_data.xlsx --weight-mode prior
 
 可选参数：`--weight-mode hybrid`（启用先验 + CRITIC 组合赋权）、`--output-dir outputs`。
 
+## 算法数据流图
+
+打开 [outputs/algorithm_data_flow.html](outputs/algorithm_data_flow.html)，查看从原始数据、清洗与指标计算，到四象限定位、三层打标和报表输出的完整链路。该页面为独立 HTML 文件，可离线直接打开。
+
 ## 项目结构
 
 ```text
@@ -51,7 +55,8 @@ python run_demo.py --input path/to/your_real_data.xlsx --weight-mode prior
 ├── run_demo.py               # 40店×2周期高化仿真数据、自动化验收与CLI入口
 ├── templates/
 │   └── input_template.xlsx   # 标准输入模板
-├── outputs/                  # 演示报告产物
+├── outputs/                  # 演示报告与算法说明
+│   └── algorithm_data_flow.html # 算法数据流与 KPI 计算说明
 ├── AGENT.md                  # 项目边界、9指标数据契约与行业建模约束
 └── EXECUTION.md              # 运行环境、命令与异常处理手册
 ```
