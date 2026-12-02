@@ -14,6 +14,10 @@
   - 竞品防操纵校验层：竞品数据不入主轴，通过本店/竞品增速差与商场客观客流一致性审计，自动屏蔽虚报。
 - **开箱即用交付**：仅依赖 `numpy`、`pandas`、`openpyxl`，一键输出 5-Sheet Excel 分析报告与零依赖离线交互式 HTML 四象限看板。
 
+未平滑轴分按当期样本进行稳健标准化，50 表示当期相对中心；展示分经过 EWMA 平滑，跨期可能偏离当前中心，因此不是固定业绩目标。Q1 几何位置与“明星标杆”资格分开：明星需同时满足销售达成率 ≥90%。缺失实际销售额时才用代理值；销售额为零的周期不计算竞品对数增速。
+
+模型配置只接受 `prior` / `hybrid` 权重模式；先验融合系数和 EWMA 平滑系数必须为 `[0, 1]` 内的有限数值。
+
 ## 快速开始
 
 ### 1. 安装依赖（Python 3.10+）
@@ -45,7 +49,7 @@ python run_demo.py --input path/to/your_real_data.xlsx --weight-mode prior
 
 ## 算法数据流图
 
-打开 [outputs/algorithm_data_flow.html](outputs/algorithm_data_flow.html)，查看从原始数据、清洗与指标计算，到四象限定位、三层打标和报表输出的完整链路。该页面为独立 HTML 文件，可离线直接打开。
+打开 [outputs/algorithm_data_flow.html](outputs/algorithm_data_flow.html)，查看从原始数据、清洗与指标计算，到四象限定位、三层打标和报表输出的完整链路。该页面为独立 HTML 文件，可离线直接打开；其 Archify 源规格保存在 `outputs/algorithm_data_flow.archify.json`。
 
 ## 项目结构
 
@@ -56,7 +60,8 @@ python run_demo.py --input path/to/your_real_data.xlsx --weight-mode prior
 ├── templates/
 │   └── input_template.xlsx   # 标准输入模板
 ├── outputs/                  # 演示报告与算法说明
-│   └── algorithm_data_flow.html # 算法数据流与 KPI 计算说明
+│   ├── algorithm_data_flow.html        # 算法数据流与 KPI 计算说明
+│   └── algorithm_data_flow.archify.json # 流程图源规格
 ├── AGENT.md                  # 项目边界、9指标数据契约与行业建模约束
 └── EXECUTION.md              # 运行环境、命令与异常处理手册
 ```

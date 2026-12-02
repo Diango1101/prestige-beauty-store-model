@@ -18,6 +18,7 @@
 - `outputs/store_quadrant_results.xlsx`：最新一期及历史期四象限评分与三层打标明细。
 - `outputs/store_quadrant_report.html`：离线可直接在浏览器打开的交互式四象限散点看板。
 - `outputs/algorithm_data_flow.html`：独立的算法数据流与 KPI 计算说明，可离线直接在浏览器打开。
+- `outputs/algorithm_data_flow.archify.json`：可复现该流程图的 Archify 数据流图规格。
 
 ## 标准执行命令
 
@@ -34,6 +35,12 @@ python run_demo.py
 - 生成 `templates/input_template.xlsx`；
 - 生成 `outputs/store_quadrant_results.xlsx` 与 `outputs/store_quadrant_report.html`。
 
+运行边界与回归测试：
+
+```powershell
+python -m unittest discover -s tests -v
+```
+
 ### 2. 使用真实业务数据运行
 
 将数据按 `templates/input_template.xlsx` 的两个 Sheet（`store_period_metrics`、`hourly_entry_traffic`）填好后运行：
@@ -43,8 +50,10 @@ python run_demo.py --input path\to\your_real_data.xlsx --weight-mode prior
 ```
 
 可选参数：
-- `--weight-mode prior|hybrid`：默认 `prior`（高端美妆先验权重）；门店数 ≥ 30 且分布稳定后可切换 `hybrid`（60% 业务先验 + 40% CRITIC 客观权重）。
+- `--weight-mode prior|hybrid`：默认 `prior`（高端美妆先验权重）；`hybrid` 按每个周期的数据计算 60% 业务先验 + 40% CRITIC 权重。周期内门店少于 10 家时，客观权重回退为均分。
 - `--output-dir outputs`：指定报告输出目录。
+
+门店周期汇总表至少一行。周期必须使用 `YYYY-MM`；必填数值必须为有限值；可选销售额允许空值但不允许负值。小时字段是 `0`–`23` 的整数，只提交实际营业时段。明确填入的实际销售额 `0` 会保留为实值；本店或竞品任一比较期销售为零时，竞品对数增速差留空并标记不可比较。
 
 ## 常见异常与处理
 

@@ -89,6 +89,18 @@ class ModelConfig:
     comp_delta_threshold: float = 0.10
     comp_audit_divergence: float = 0.35
 
+    def __post_init__(self) -> None:
+        if self.weight_mode not in {"prior", "hybrid"}:
+            raise ValueError("weight_mode must be 'prior' or 'hybrid'.")
+
+        for name, value in (("prior_lambda", self.prior_lambda), ("ewma_alpha", self.ewma_alpha)):
+            if (
+                not isinstance(value, (int, float, np.integer, np.floating))
+                or not np.isfinite(value)
+                or not 0.0 <= value <= 1.0
+            ):
+                raise ValueError(f"{name} must be a finite number in [0, 1].")
+
 
 @dataclass
 class ModelOutput:
@@ -108,14 +120,20 @@ def validate_inputs(store_df: pd.DataFrame, hourly_df: pd.DataFrame) -> Tuple[pd
     missing_hourly = [c for c in REQUIRED_HOURLY_COLS if c not in hourly_df.columns]
     if missing_hourly:
         raise ValueError(f"Missing required columns in hourly_entry_traffic: {missing_hourly}")
+    if store_df.empty:
+        raise ValueError("store_period_metrics must contain at least one row.")
 
     s_df = store_df.copy()
     h_df = hourly_df.copy()
 
-    s_df["store_id"] = s_df["store_id"].astype(str).str.strip()
-    s_df["store_name"] = s_df["store_name"].astype(str).str.strip()
-    s_df["period"] = s_df["period"].astype(str).str.strip()
-    s_df["peer_group"] = s_df["peer_group"].astype(str).str.strip()
+    for col in ["store_id", "store_name", "period", "peer_group"]:
+        values = s_df[col].astype("string").str.strip()
+        if values.isna().any() or values.eq("").any():
+            raise ValueError(f"Column '{col}' cannot contain blank values.")
+        s_df[col] = values.astype(str)
+
+    if not s_df["period"].str.fullmatch(r"(?!0000)\d{4}-(0[1-9]|1[0-2])").all():
+        raise ValueError("Column 'period' must use a valid YYYY-MM month, such as '2026-11'.")
 
     if s_df.duplicated(subset=["store_id", "period"]).any():
         dups = s_df[s_df.duplicated(subset=["store_id", "period"], keep=False)][["store_id", "period"]]
@@ -124,12 +142,16 @@ def validate_inputs(store_df: pd.DataFrame, hourly_df: pd.DataFrame) -> Tuple[pd
     positive_cols = ["mall_traffic", "floor_traffic", "passing_traffic", "atv"]
     for col in positive_cols:
         s_df[col] = pd.to_numeric(s_df[col], errors="raise")
+        if not np.isfinite(s_df[col].to_numpy(dtype=float)).all():
+            raise ValueError(f"Column '{col}' must contain finite numeric values.")
         if (s_df[col] <= 0).any():
             raise ValueError(f"Column '{col}' must be strictly positive.")
 
     non_neg_cols = ["store_age_months", "conversion_rate", "sales_achievement_rate", "new_customers", "old_customers"]
     for col in non_neg_cols:
         s_df[col] = pd.to_numeric(s_df[col], errors="raise")
+        if not np.isfinite(s_df[col].to_numpy(dtype=float)).all():
+            raise ValueError(f"Column '{col}' must contain finite numeric values.")
         if (s_df[col] < 0).any():
             raise ValueError(f"Column '{col}' cannot contain negative values.")
 
@@ -138,14 +160,35 @@ def validate_inputs(store_df: pd.DataFrame, hourly_df: pd.DataFrame) -> Tuple[pd
 
     for opt_col in ["actual_sales", "competitor_sales"]:
         if opt_col in s_df.columns:
-            s_df[opt_col] = pd.to_numeric(s_df[opt_col], errors="coerce")
+            raw_values = s_df[opt_col]
+            blank_values = raw_values.isna() | raw_values.astype("string").str.strip().eq("").fillna(False)
+            numeric_values = pd.to_numeric(raw_values.mask(blank_values), errors="raise")
+            present_values = numeric_values[~blank_values]
+            if not np.isfinite(present_values.to_numpy(dtype=float)).all():
+                raise ValueError(f"Column '{opt_col}' must contain finite numeric values or be blank.")
+            if (present_values < 0).any():
+                raise ValueError(f"Column '{opt_col}' cannot contain negative values.")
+            s_df[opt_col] = numeric_values
         else:
             s_df[opt_col] = np.nan
 
-    h_df["store_id"] = h_df["store_id"].astype(str).str.strip()
-    h_df["period"] = h_df["period"].astype(str).str.strip()
-    h_df["hour"] = pd.to_numeric(h_df["hour"], errors="raise").astype(int)
+    for col in ["store_id", "period"]:
+        values = h_df[col].astype("string").str.strip()
+        if values.isna().any() or values.eq("").any():
+            raise ValueError(f"Hourly column '{col}' cannot contain blank values.")
+        h_df[col] = values.astype(str)
+    if not h_df["period"].str.fullmatch(r"(?!0000)\d{4}-(0[1-9]|1[0-2])").all():
+        raise ValueError("Hourly column 'period' must use a valid YYYY-MM month, such as '2026-11'.")
+
+    hour_values = pd.to_numeric(h_df["hour"], errors="raise")
+    if not np.isfinite(hour_values.to_numpy(dtype=float)).all() or not hour_values.eq(np.floor(hour_values)).all():
+        raise ValueError("Column 'hour' must contain finite integer clock hours in [0, 23].")
+    if ((hour_values < 0) | (hour_values > 23)).any():
+        raise ValueError("Column 'hour' must contain finite integer clock hours in [0, 23].")
+    h_df["hour"] = hour_values.astype(int)
     h_df["entry_traffic"] = pd.to_numeric(h_df["entry_traffic"], errors="raise")
+    if not np.isfinite(h_df["entry_traffic"].to_numpy(dtype=float)).all():
+        raise ValueError("Column 'entry_traffic' must contain finite numeric values.")
     if (h_df["entry_traffic"] < 0).any():
         raise ValueError("Column 'entry_traffic' in hourly table cannot be negative.")
 
@@ -158,6 +201,10 @@ def validate_inputs(store_df: pd.DataFrame, hourly_df: pd.DataFrame) -> Tuple[pd
     if missing_keys:
         sample = sorted(missing_keys)[:5]
         raise ValueError(f"Missing hourly_entry_traffic records for (store_id, period): {sample}")
+    orphan_keys = hourly_keys - store_keys
+    if orphan_keys:
+        sample = sorted(orphan_keys)[:5]
+        raise ValueError(f"Orphan hourly_entry_traffic keys without store_period_metrics rows: {sample}")
 
     return s_df, h_df
 
@@ -184,7 +231,7 @@ def robust_zscore(series: pd.Series, limits: Tuple[float, float] = (0.02, 0.98))
 
 
 def compute_critic_weights(z_df: pd.DataFrame) -> Dict[str, float]:
-    """CRITIC objective weights combining contrast intensity (std) and inter-metric conflict."""
+    """CRITIC weights from contrast intensity and signed Pearson correlation conflict."""
     cols = list(z_df.columns)
     if len(z_df) < 10:
         return {c: 1.0 / len(cols) for c in cols}
@@ -194,7 +241,7 @@ def compute_critic_weights(z_df: pd.DataFrame) -> Dict[str, float]:
     norm = (clipped - clipped.min()) / span
 
     stds = norm.std(ddof=0).to_numpy()
-    corr = norm.corr().fillna(0.0).abs().to_numpy()
+    corr = norm.corr().fillna(0.0).to_numpy()
     conflict = np.sum(1.0 - corr, axis=1)
     info = stds * conflict
 
@@ -524,7 +571,7 @@ def _apply_smoothing_quadrant_and_layer3(
 
     # Approximate sales proxy when actual_sales is missing: E * CR * ATV
     df["sales_proxy"] = np.where(
-        df["actual_sales"].notna() & (df["actual_sales"] > 0),
+        df["actual_sales"].notna(),
         df["actual_sales"],
         df["entry_traffic"] * df["conversion_rate"] * df["atv"],
     )
@@ -533,6 +580,7 @@ def _apply_smoothing_quadrant_and_layer3(
     y_smooth_col: List[float] = []
     q_code_col: List[str] = []
     q_label_col: List[str] = []
+    q_star_col: List[bool] = []
     q_dist_col: List[float] = []
     q_nuance_col: List[str] = []
     migration_col: List[str] = []
@@ -575,8 +623,9 @@ def _apply_smoothing_quadrant_and_layer3(
             else:
                 final_q = raw_q
 
-            # Bottom-line SAR gate for Q1 Star Store
-            if final_q == "Q1_明星标杆店" and r.sales_achievement_rate < cfg.star_sar_gate:
+            # Keep geometric quadrant assignment separate from the business star qualification gate.
+            star_qualified = final_q[:2] == "Q1" and r.sales_achievement_rate >= cfg.star_sar_gate
+            if final_q[:2] == "Q1" and not star_qualified:
                 display_q = "Q1_相对领先(未达底线)"
             else:
                 display_q = final_q
@@ -609,12 +658,20 @@ def _apply_smoothing_quadrant_and_layer3(
             cur_sales = float(r.sales_proxy)
 
             delta_r = np.nan
-            if np.isnan(cur_comp) or cur_comp <= 0:
+            zero_sales = (
+                cur_sales <= 0
+                or (not np.isnan(cur_comp) and cur_comp <= 0)
+                or (not np.isnan(prev_sales) and prev_sales <= 0)
+                or (not np.isnan(prev_comp) and prev_comp <= 0)
+            )
+            if zero_sales:
+                c_tag = "\u9500\u552e\u989d\u4e3a\u96f6(\u589e\u901f\u4e0d\u53ef\u6bd4)"
+            elif np.isnan(cur_comp):
                 c_tag = "缺竞品参考"
-            elif np.isnan(prev_comp) or prev_comp <= 0 or np.isnan(prev_sales) or prev_sales <= 0:
+            elif np.isnan(prev_comp) or np.isnan(prev_sales):
                 c_tag = "竞品基期建档中"
             else:
-                g_self = float(np.log(max(cur_sales, 1.0) / prev_sales))
+                g_self = float(np.log(cur_sales / prev_sales))
                 g_comp = float(np.log(cur_comp / prev_comp))
                 g_ext = float(cur_ext_idx - prev_ext_idx)
                 delta_r = g_self - g_comp
@@ -648,6 +705,7 @@ def _apply_smoothing_quadrant_and_layer3(
             y_smooth_col.append(round(sy, 2))
             q_code_col.append(final_q[:2])
             q_label_col.append(display_q)
+            q_star_col.append(bool(star_qualified))
             q_dist_col.append(round(dist, 2))
             q_nuance_col.append(nuance)
             migration_col.append(mig)
@@ -661,8 +719,9 @@ def _apply_smoothing_quadrant_and_layer3(
     df["y_score"] = y_smooth_col
     df["quadrant_code"] = q_code_col
     df["level1_quadrant_tag"] = q_label_col
+    df["star_qualified"] = q_star_col
     df["quadrant_intensity"] = q_dist_col
-    df["quadrant_confidence"] = q_nuance_col
+    df["quadrant_intensity_band"] = q_nuance_col
     df["level3_migration_tag"] = migration_col
     df["competitor_growth_delta"] = comp_delta_col
     df["level3_competitor_tag"] = comp_tag_col
@@ -707,8 +766,9 @@ def evaluate_stores(
         "y_score",
         "quadrant_code",
         "level1_quadrant_tag",
+        "star_qualified",
         "quadrant_intensity",
-        "quadrant_confidence",
+        "quadrant_intensity_band",
         "level2_bottleneck_tags",
         "level2_strength_tags",
         "level3_competitor_tag",

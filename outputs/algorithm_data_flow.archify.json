@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "diagram_type": "dataflow",
+  "meta": {
+    "title": "高端美妆门店四象限模型｜数据与打标流程",
+    "subtitle": "按当前实现说明输入校验、周期内评分、三层标签与安全报表输出",
+    "output": "outputs/algorithm_data_flow.html",
+    "visual_preset": "signal-flow",
+    "quality_profile": "showcase",
+    "viewBox": [1440, 850],
+    "views": [
+      { "id": "input-contract", "label": "输入与校验", "focus": ["input", "validate"], "note": "周期使用 YYYY-MM；数值与小时边界先校验。" },
+      { "id": "score-path", "label": "轴分计算", "focus": ["clean-hourly", "axes"], "note": "未平滑轴分的 50 表示当期样本中心；EWMA 展示分跨期可能偏离。" },
+      { "id": "tagging", "label": "三层打标", "focus": ["axes", "reports"], "note": "几何象限与 Q1 明星资格分开；竞品只在 L3 旁路核验。" },
+      { "id": "outputs", "label": "报告与边界", "focus": ["reports"], "note": "Excel 与 HTML 的统计口径一致，HTML 文本按安全方式输出。" }
+    ]
+  },
+  "stages": [
+    { "label": "原始输入" },
+    { "label": "入口校验" },
+    { "label": "清洗与衍生" },
+    { "label": "周期内计分" },
+    { "label": "标签与交付" }
+  ],
+  "nodes": [
+    { "id": "input", "type": "external", "label": "两张业务表", "sublabel": "门店周期指标 + 分小时进店客流", "stage": 0, "row": 1, "tag": "Excel / CSV" },
+    { "id": "validate", "type": "security", "label": "入口契约校验", "sublabel": "门店表至少一行；数值有限；销售可空但非负\n周期 YYYY-MM；小时为 0–23 整数", "stage": 1, "row": 1, "tag": "拒绝坏数据" },
+    { "id": "clean-hourly", "type": "backend", "label": "清洗客流与衍生指标", "sublabel": "小时曲线修补；计算吸客、客群与高峰特征", "stage": 2, "row": 0, "tag": "设备审计" },
+    { "id": "axes", "type": "backend", "label": "周期内轴分", "sublabel": "Peer Median / MAD Z 分；先验或 CRITIC 权重形成双轴分", "stage": 3, "row": 0, "tag": "当期相对分" },
+    { "id": "reports", "type": "backend", "label": "打标与报告", "sublabel": "EWMA / 迟滞；几何象限 + Q1 资格；L2 / L3；Excel 与安全 HTML", "stage": 4, "row": 0, "tag": "离线交付" }
+  ],
+  "flows": [
+    { "id": "raw-to-boundary", "from": "input", "to": "validate", "label": "原始字段", "classification": "外部数据", "variant": "security" },
+    { "id": "boundary-to-hourly", "from": "validate", "to": "clean-hourly", "label": "有效周期数据", "classification": "入口已校验" },
+    { "id": "hourly-to-scoring", "from": "clean-hourly", "to": "axes", "label": "清洗特征", "classification": "周期内计算" },
+    { "id": "scoring-to-results", "from": "axes", "to": "reports", "label": "TPI / OEI", "classification": "相对分与标签" }
+  ],
+  "cards": [
+    {
+      "dot": "slate",
+      "title": "入口数据契约",
+      "items": [
+        "门店汇总表至少一行；门店、周期与分组键不能为空，周期固定为 YYYY-MM。",
+        "必填数值必须有限；actual_sales 与 competitor_sales 可留空，非空时必须为有限非负数。",
+        "小时为 0–23 的整数，只提交营业时段；小时表中的门店周期键必须与汇总表一一匹配。"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "计分解释",
+      "items": [
+        "TPI 权重为商场 0.20 / 楼层 0.30 / 过店 0.50；OEI 权重为达成率 0.25 / 转化率 0.22 / 客单 0.20 / 客群 0.18 / 吸客 0.15。",
+        "hybrid 使用 60% 先验 + 40% CRITIC，冲突项按有符号 Pearson r 的 1−r 计算。",
+        "每期样本少于 10 家时，CRITIC 客观权重回退为均分。",
+        "仅接受 prior / hybrid 模式；先验融合系数与 EWMA 平滑系数须在 [0,1]。",
+        "未平滑 X / Y 轴分的 50 代表当期样本中心附近；展示分经 EWMA 平滑，跨期可能偏离当前中心。"
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "象限、资格与强度",
+      "items": [
+        "象限码描述 (50,50) 的几何位置；Q1 明星资格还要求销售达成率达到 90%。",
+        "距离分档表示偏离中心的强弱，不是统计置信度。",
+        "看板分别统计合格 Q1 明星与未达底线的 Q1 相对领先门店。"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "竞品旁路与报告安全",
+      "items": [
+        "竞品销售不参与 TPI / OEI；只参与跨期相对增长审计。",
+        "实际销售缺失时才用进店 × 转化 × 客单代理；任一比较期销售为零时不计算对数增长。",
+        "导出 HTML 时对嵌入 JSON 与用户可控文本做安全转义。"
+      ]
+    }
+  ]
+}

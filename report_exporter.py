@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from html import escape
 from pathlib import Path
 
 import pandas as pd
@@ -31,7 +32,12 @@ def export_excel_report(output: ModelOutput, excel_path: Path) -> None:
     summary_rows = []
     total_n = len(latest_df)
     for label in QUADRANT_SUMMARY_ORDER:
-        sub = latest_df[latest_df["level1_quadrant_tag"] == label]
+        if label == "Q1_明星标杆店":
+            sub = latest_df[(latest_df["quadrant_code"] == "Q1") & latest_df["star_qualified"]]
+        elif label == "Q1_相对领先(未达底线)":
+            sub = latest_df[(latest_df["quadrant_code"] == "Q1") & ~latest_df["star_qualified"]]
+        else:
+            sub = latest_df[latest_df["level1_quadrant_tag"] == label]
         if sub.empty:
             continue
         summary_rows.append(
@@ -90,8 +96,9 @@ def export_html_dashboard(output: ModelOutput, html_path: Path) -> None:
                 "y": round(float(r.y_score), 1),
                 "q_code": r.quadrant_code,
                 "q_label": r.level1_quadrant_tag,
-                "intensity": round(float(r.quadrant_intensity), 1),
-                "confidence": r.quadrant_confidence,
+                "star_qualified": bool(r.star_qualified),
+                "distance": round(float(r.quadrant_intensity), 1),
+                "intensity_band": r.quadrant_intensity_band,
                 "bottlenecks": r.level2_bottleneck_tags,
                 "strengths": r.level2_strength_tags,
                 "comp_tag": r.level3_competitor_tag,
@@ -113,15 +120,16 @@ def export_html_dashboard(output: ModelOutput, html_path: Path) -> None:
         )
 
     peer_groups = sorted(latest["peer_group"].unique().tolist())
-    data_json = json.dumps(records, ensure_ascii=False)
-    groups_json = json.dumps(peer_groups, ensure_ascii=False)
+    data_json = json.dumps(records, ensure_ascii=False).replace("<", "\\u003c").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
+    groups_json = json.dumps(peer_groups, ensure_ascii=False).replace("<", "\\u003c").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
+    safe_latest_period = escape(latest_period)
 
     html = f"""<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>高端美妆门店四象限评估看板 ({latest_period})</title>
+<title>高端美妆门店四象限评估看板 ({safe_latest_period})</title>
 <style>
   :root {{
     --bg: #0b1120;
@@ -152,7 +160,7 @@ def export_html_dashboard(output: ModelOutput, html_path: Path) -> None:
     border-radius: 6px; padding: 7px 10px; font-size: 13px;
   }}
   .kpi-strip {{
-    display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 18px;
+    display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px;
   }}
   .kpi {{
     background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
@@ -194,19 +202,22 @@ def export_html_dashboard(output: ModelOutput, html_path: Path) -> None:
   th {{ color: var(--muted); font-weight: 600; background: #0f172a; position: sticky; top: 0; }}
   tr:hover {{ background: rgba(212, 175, 55, 0.08); cursor: pointer; }}
   .table-wrap {{ max-height: 320px; overflow-y: auto; margin-top: 18px; }}
+  .chart-note {{ color: var(--muted); font-size: 12px; margin: -6px 0 10px; line-height: 1.5; }}
+  @media (max-width: 1100px) {{ .kpi-strip {{ grid-template-columns: repeat(3, minmax(0, 1fr)); }} }}
+  @media (max-width: 700px) {{ body {{ padding: 14px; }} header {{ align-items: flex-start; flex-direction: column; gap: 12px; }} .kpi-strip {{ grid-template-columns: repeat(2, minmax(0, 1fr)); }} .main-grid {{ grid-template-columns: 1fr; }} }}
 </style>
 </head>
 <body>
 <header>
   <div>
     <h1>高端美妆门店 Performance 四象限精准定位看板</h1>
-    <div class="subtitle">评估周期：{latest_period} ｜ X轴：外部场域流量势能 (TPI) ｜ Y轴：门店经营效能 (OEI)</div>
+    <div class="subtitle">评估周期：{safe_latest_period} ｜ X轴：外部场域流量势能 (TPI) ｜ Y轴：门店经营效能 (OEI)</div>
   </div>
   <div class="controls">
     <select id="groupFilter"><option value="ALL">全部同组分层</option></select>
     <select id="quadFilter">
       <option value="ALL">全部象限</option>
-      <option value="Q1">Q1 明星标杆店</option>
+      <option value="Q1">Q1 几何象限：高流量 × 高效能</option>
       <option value="Q4">Q4 流量漏斗店</option>
       <option value="Q2">Q2 逆势精耕店</option>
       <option value="Q3">Q3 双弱预警店</option>
@@ -220,6 +231,7 @@ def export_html_dashboard(output: ModelOutput, html_path: Path) -> None:
 <div class="main-grid">
   <div class="card">
     <h2>经典四象限门店分布（点击圆点查看单店漏斗诊断）</h2>
+    <div class="chart-note">颜色与筛选按几何象限编码；Q1 区域同时包含达标明星标杆店和未达明星门槛的相对领先店。</div>
     <svg id="quadSvg" viewBox="0 0 680 500"></svg>
   </div>
   <div class="card">
@@ -250,6 +262,16 @@ const DATA = {data_json};
 const GROUPS = {groups_json};
 const COLORS = {{ Q1: "#22c55e", Q4: "#f59e0b", Q2: "#38bdf8", Q3: "#ef4444" }};
 
+function escapeHTML(value) {{
+  return String(value ?? "").replace(/[&<>"']/g, ch => {{
+    if (ch === "&") return "&amp;";
+    if (ch === "<") return "&lt;";
+    if (ch === ">") return "&gt;";
+    if (ch === '"') return "&quot;";
+    return "&#39;";
+  }});
+}}
+
 const groupSel = document.getElementById("groupFilter");
 GROUPS.forEach(g => {{
   const opt = document.createElement("option");
@@ -269,17 +291,19 @@ function getFiltered() {{
 
 function renderKPIs(rows) {{
   const defs = [
-    ["Q1", "Q1 明星标杆店", COLORS.Q1, "高流量 × 高效能"],
+    ["Q1_STAR", "Q1 达标明星标杆", COLORS.Q1, "高流量 × 高效能且达到销售底线"],
+    ["Q1_RELATIVE", "Q1 相对领先", "#86efac", "几何位置达 Q1，未达到明星底线"],
     ["Q4", "Q4 流量漏斗店 (首要整改)", COLORS.Q4, "高流量 × 低效能"],
     ["Q2", "Q2 逆势精耕店 (潜力黑马)", COLORS.Q2, "低流量 × 高效能"],
     ["Q3", "Q3 双弱预警店 (重构/止损)", COLORS.Q3, "低流量 × 低效能"],
   ];
-  const n = rows.length || 1;
+  const n = rows.length;
   document.getElementById("kpiStrip").innerHTML = defs.map(([code, title, col, desc]) => {{
-    const cnt = rows.filter(r => r.q_code === code).length;
+    const cnt = rows.filter(r => code === "Q1_STAR" ? r.q_code === "Q1" && r.star_qualified :
+      code === "Q1_RELATIVE" ? r.q_code === "Q1" && !r.star_qualified : r.q_code === code).length;
     return `<div class="kpi" style="border-left-color:${{col}}">
       <div class="label">${{title}}</div>
-      <div class="val" style="color:${{col}}">${{cnt}} 家 <span style="font-size:13px;color:var(--muted)">(${{(cnt*100/n).toFixed(0)}}%)</span></div>
+      <div class="val" style="color:${{col}}">${{cnt}} 家 <span style="font-size:13px;color:var(--muted)">(${{(n ? cnt*100/n : 0).toFixed(0)}}%)</span></div>
       <div class="sub">${{desc}}</div>
     </div>`;
   }}).join("");
@@ -288,25 +312,27 @@ function renderKPIs(rows) {{
 function showDetail(d) {{
   const col = COLORS[d.q_code] || "#d4af37";
   const bPills = d.bottlenecks.split(" | ").map(t =>
-    `<span class="pill ${{t === '无显著漏斗断层' ? 'pill-ok' : 'pill-warn'}}">${{t}}</span>`
+    `<span class="pill ${{t === '无显著漏斗断层' ? 'pill-ok' : 'pill-warn'}}">${{escapeHTML(t)}}</span>`
   ).join("");
   const sPills = d.strengths === "-" ? "" : d.strengths.split(" | ").map(t =>
-    `<span class="pill pill-ok">${{t}}</span>`
+    `<span class="pill pill-ok">${{escapeHTML(t)}}</span>`
   ).join("");
+  const starStatus = d.star_qualified ? "达标明星标杆" : (d.q_code === "Q1" ? "未达明星门槛，Q1 相对领先" : "不适用");
   document.getElementById("detailPanel").innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:center;">
-      <strong style="font-size:16px;color:#fff">${{d.store_name}} (${{d.store_id}})</strong>
-      <span class="pill" style="background:${{col}}26;color:${{col}};border:1px solid ${{col}}">${{d.q_label}}</span>
+      <strong style="font-size:16px;color:#fff">${{escapeHTML(d.store_name)}} (${{escapeHTML(d.store_id)}})</strong>
+      <span class="pill" style="background:${{col}}26;color:${{col}};border:1px solid ${{col}}">${{escapeHTML(d.q_label)}}</span>
     </div>
     <div style="color:var(--muted);font-size:12px;margin:4px 0 10px 0;">
-      分组：${{d.peer_group}} ｜ 店龄：${{d.age}}月 ｜ 典型度：${{d.confidence}} (距原点 ${{d.intensity}}) ｜ 硬件：${{d.hw_flag}}
+      分组：${{escapeHTML(d.peer_group)}} ｜ 店龄：${{d.age}}月 ｜ 明星门槛：${{starStatus}}<br/>
+      象限强度：${{escapeHTML(d.intensity_band)}} ｜ 距中心(50,50)：${{d.distance}} 分 ｜ 硬件：${{escapeHTML(d.hw_flag)}}
     </div>
     <div><strong>Level 2 病灶诊断：</strong><br/>${{bPills}}</div>
     ${{sPills ? `<div style="margin-top:6px;"><strong>优势亮点：</strong><br/>${{sPills}}</div>` : ""}}
     <div style="margin-top:6px;">
       <strong>Level 3 校验与趋势：</strong>
-      <span class="pill pill-info">${{d.comp_tag}}</span>
-      <span class="pill pill-info">${{d.migration}}</span>
+      <span class="pill pill-info">${{escapeHTML(d.comp_tag)}}</span>
+      <span class="pill pill-info">${{escapeHTML(d.migration)}}</span>
     </div>
     <div class="metric-grid">
       <div class="metric-cell"><div class="m-name">X 场域势能分</div><div class="m-val">${{d.x}}</div></div>
@@ -350,7 +376,7 @@ function renderChart(rows) {{
   }});
 
   // Quadrant captions
-  html += `<text x="${{sx(97)}}" y="${{sy(95)}}" fill="#22c55e" font-size="12" font-weight="700" text-anchor="end">Q1 明星标杆店</text>`;
+  html += `<text x="${{sx(97)}}" y="${{sy(95)}}" fill="#22c55e" font-size="12" font-weight="700" text-anchor="end">Q1 高流量 × 高效能</text>`;
   html += `<text x="${{sx(97)}}" y="${{sy(4)}}" fill="#f59e0b" font-size="12" font-weight="700" text-anchor="end">Q4 流量漏斗店 (提效金矿)</text>`;
   html += `<text x="${{sx(3)}}" y="${{sy(95)}}" fill="#38bdf8" font-size="12" font-weight="700" text-anchor="start">Q2 逆势精耕店</text>`;
   html += `<text x="${{sx(3)}}" y="${{sy(4)}}" fill="#ef4444" font-size="12" font-weight="700" text-anchor="start">Q3 双弱预警店</text>`;
@@ -362,8 +388,8 @@ function renderChart(rows) {{
     const r = d.hw_flag !== "正常" ? 8 : 6.5;
     const stroke = d.hw_flag !== "正常" ? "#fff" : "#0b1120";
     html += `<circle class="pt" data-idx="${{idx}}" cx="${{sx(d.x)}}" cy="${{sy(d.y)}}" r="${{r}}" fill="${{col}}" fill-opacity="0.88" stroke="${{stroke}}" stroke-width="1.6" style="cursor:pointer"/>`;
-    if (d.intensity >= 19 || rows.length <= 16) {{
-      html += `<text x="${{sx(d.x)+8}}" y="${{sy(d.y)+4}}" fill="#cbd5e1" font-size="10">${{d.store_name}}</text>`;
+    if (d.distance >= 19 || rows.length <= 16) {{
+      html += `<text x="${{sx(d.x)+8}}" y="${{sy(d.y)+4}}" fill="#cbd5e1" font-size="10">${{escapeHTML(d.store_name)}}</text>`;
     }}
   }});
   svg.innerHTML = html;
@@ -375,12 +401,12 @@ function renderChart(rows) {{
       tip.style.display = "block";
       tip.style.left = (e.clientX + 14) + "px";
       tip.style.top = (e.clientY + 14) + "px";
-      tip.innerHTML = `<strong>${{d.store_name}}</strong> (${{d.peer_group}})<br/>
-        主标签：${{d.q_label}}<br/>
+      tip.innerHTML = `<strong>${{escapeHTML(d.store_name)}}</strong> (${{escapeHTML(d.peer_group)}})<br/>
+        主标签：${{escapeHTML(d.q_label)}}<br/>
         X=${{d.x}} ｜ Y=${{d.y}} ｜ 达成率=${{d.sar}}%<br/>
         进店率=${{d.ar}}% ｜ 转化率=${{d.cr}}% ｜ 客单=¥${{d.atv}}<br/>
-        病灶：${{d.bottlenecks}}<br/>
-        竞品：${{d.comp_tag}}`;
+        病灶：${{escapeHTML(d.bottlenecks)}}<br/>
+        竞品：${{escapeHTML(d.comp_tag)}}`;
     }});
     el.addEventListener("mouseleave", () => tip.style.display = "none");
     el.addEventListener("click", () => showDetail(d));
@@ -391,14 +417,14 @@ function renderTable(rows) {{
   const tbody = document.getElementById("storeTableBody");
   tbody.innerHTML = rows.map((d, idx) => `
     <tr data-idx="${{idx}}">
-      <td><strong>${{d.store_name}}</strong> <span style="color:var(--muted)">${{d.store_id}}</span></td>
-      <td>${{d.peer_group}}</td>
+      <td><strong>${{escapeHTML(d.store_name)}}</strong> <span style="color:var(--muted)">${{escapeHTML(d.store_id)}}</span></td>
+      <td>${{escapeHTML(d.peer_group)}}</td>
       <td>${{d.x}}</td>
       <td>${{d.y}}</td>
-      <td style="color:${{COLORS[d.q_code]}};font-weight:600">${{d.q_label}}</td>
-      <td>${{d.bottlenecks}}</td>
-      <td>${{d.comp_tag}}</td>
-      <td>${{d.migration}}</td>
+      <td style="color:${{COLORS[d.q_code] || '#d4af37'}};font-weight:600">${{escapeHTML(d.q_label)}}</td>
+      <td>${{escapeHTML(d.bottlenecks)}}</td>
+      <td>${{escapeHTML(d.comp_tag)}}</td>
+      <td>${{escapeHTML(d.migration)}}</td>
     </tr>
   `).join("");
   tbody.querySelectorAll("tr").forEach(tr => {{
@@ -422,4 +448,4 @@ refresh();
 </body>
 </html>
 """
-    html_path.write_text(html, encoding="utf-8")
+    html_path.write_text(html, encoding="utf-8", newline="\n")
